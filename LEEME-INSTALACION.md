@@ -1,1 +1,0 @@
-Base inicial, no frontend terminado. Copiar el contenido en el repositorio existente, sin borrar .git ni README.md. Ejecutar npm install y npm run dev. Las nueve rutas son esqueletos; falta implementar funcionalidades, autenticación, API, enlaces legales y diseño final. Las seis fotos son ilustrativas generadas con IA. No se ha ejecutado npm install ni build en este entorno.
