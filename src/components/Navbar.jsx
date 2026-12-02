@@ -1,0 +1,2 @@
+import {NavLink,Link} from 'react-router-dom';
+export default function Navbar(){return <header className="nav"><Link to="/" aria-label="Inicio"><img width="150" src="/logos/logo-naranja.webp" alt="Factoría F5"/></Link><nav aria-label="Navegación principal"><NavLink to="/" end>Inicio</NavLink><NavLink to="/sobre-nosotros">Sobre nosotros</NavLink><NavLink to="/actividades">Actividades</NavLink><Link className="btn" to="/formulario">Quiero ser voluntario/a</Link></nav></header>}

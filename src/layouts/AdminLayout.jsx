@@ -1,0 +1,2 @@
+import {Outlet,NavLink} from 'react-router-dom';
+export default function AdminLayout(){return <div className='admin'><aside><img width='150' src='/logos/logo-blanco.webp' alt='Factoría F5'/><NavLink end to='/admin'>Panel principal</NavLink><NavLink to='/admin/solicitudes'>Solicitudes</NavLink><NavLink to='/admin/voluntarios'>Voluntarios</NavLink><NavLink to='/admin/actividades'>Actividades</NavLink><NavLink to='/'>Volver a la web pública</NavLink></aside><main><Outlet/></main></div>}
