@@ -96,12 +96,6 @@ button {
     cursor: pointer;
 }
 
-nav {
-    display: flex;
-    gap: 24px;
-    align-items: center;
-    flex-wrap: wrap;
-}
 
 .wrap {
     max-width: 1240px;
