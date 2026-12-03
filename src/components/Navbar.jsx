@@ -8,7 +8,7 @@ export default function Navbar() {
   const closeMenu = () => setMenuOpen(false);
 
   const linkStyle = ({ isActive }) =>
-    `text-sm font-medium transition-colors duration-200 hover:text-[#FF4700] ${isActive ? "text-[#FF4700]" : "text-[#020100]"
+    `text-sm font-medium transition-colors duration-200 hover:text-[#FF4700] ${isActive ? "!text-[#FF4700]" : "!text-[#020100]"
     }`;
 
   return (
@@ -49,7 +49,7 @@ export default function Navbar() {
 
           <Link
             to="/formulario"
-            className="inline-flex items-center justify-center bg-[#FF4700] text-white text-sm font-medium px-5 py-3 rounded-full transition-all duration-200 hover:bg-[#020100]"
+            className="inline-flex items-center justify-center bg-[#FF4700] text-white text-sm font-medium px-5 py-3 rounded-full transition-all duration-200 hover:bg-[#FFA37F]"
           >
             Quiero ser voluntario/a
           </Link>
@@ -110,7 +110,7 @@ export default function Navbar() {
           <Link
             to="/formulario"
             onClick={closeMenu}
-            className="inline-flex items-center justify-center bg-[#FF4700] text-white text-sm font-medium px-5 py-3 rounded-full transition-all duration-200 hover:bg-[#020100]"
+            className="inline-flex items-center justify-center bg-[#FF4700] text-white text-sm font-medium px-5 py-3 rounded-full transition-all duration-200 hover:bg-[#FFA37F]"
           >
             Quiero ser voluntario/a
           </Link>
