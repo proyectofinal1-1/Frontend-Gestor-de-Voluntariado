@@ -1,8 +1,8 @@
+
 import { useState } from "react";
 import { Search, SlidersHorizontal } from "lucide-react";
 import ActivityCard from "../components/ActivityCard";
 import { activities } from "../data/activities";
-import "../styles/activities.css";
 
 export default function Activities() {
 
@@ -49,18 +49,21 @@ export default function Activities() {
   };
 
   return (
-    <main className="activities-page">
+    <main className="min-h-[70vh]">
 
-      <section className="activities-hero">
-        <div className="wrap">
+      {/* ENCABEZADO */}
+      <section className="bg-[#fff0ea]">
+        <div className="max-w-7xl mx-auto px-6 md:px-10 py-10 md:py-[60px]">
 
           <span className="eyebrow">
             #IMPULSAMOSTALENTODIGITAL
           </span>
 
-          <h1>Actividades de voluntariado</h1>
+          <h1 className="text-3xl md:text-4xl font-bold mt-4 mb-5">
+            Actividades de voluntariado
+          </h1>
 
-          <p>
+          <p className="max-w-[760px] mb-0 leading-relaxed">
             Descubre las oportunidades en las que puedes
             compartir tus conocimientos, acompañar al talento
             digital y generar un impacto positivo.
@@ -69,19 +72,28 @@ export default function Activities() {
         </div>
       </section>
 
-      <section className="wrap activities-content">
+      {/* CONTENIDO */}
+      <section className="max-w-7xl mx-auto px-6 md:px-10 pt-10 pb-20">
 
-        <div className="activities-filters">
+        {/* BUSCADOR Y FILTROS */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_auto] items-end gap-5 p-5 md:p-6 border border-[#e5e5e5] rounded-xl bg-white mb-10">
 
-          <div className="activities-search">
+          {/* BUSCADOR */}
+          <div>
 
-            <label htmlFor="buscar">
+            <label
+              htmlFor="buscar"
+              className="block text-sm font-medium mb-2"
+            >
               Buscar actividad
             </label>
 
-            <div className="search-field">
+            <div className="flex items-center gap-2.5 border border-[#d5d5d5] rounded-lg px-3 focus-within:border-[#FF4700] focus-within:ring-2 focus-within:ring-[#FFA37F]">
 
-              <Search size={20} />
+              <Search
+                size={20}
+                className="text-[#FF4700] shrink-0"
+              />
 
               <input
                 id="buscar"
@@ -89,15 +101,20 @@ export default function Activities() {
                 placeholder="Buscar por nombre o palabra clave..."
                 value={busqueda}
                 onChange={(e) => setBusqueda(e.target.value)}
+                className="w-full min-w-0 bg-transparent py-3 text-[13px] outline-none"
               />
 
             </div>
 
           </div>
 
-          <div className="filter-field">
+          {/* FILTRO CATEGORÍA */}
+          <div>
 
-            <label htmlFor="categoria">
+            <label
+              htmlFor="categoria"
+              className="block text-sm font-medium mb-2"
+            >
               Tipo de actividad
             </label>
 
@@ -105,6 +122,7 @@ export default function Activities() {
               id="categoria"
               value={categoria}
               onChange={(e) => setCategoria(e.target.value)}
+              className="w-full p-3 border border-[#d5d5d5] rounded-lg bg-white text-[13px] cursor-pointer"
             >
               {categorias.map((item) => (
                 <option key={item} value={item}>
@@ -115,9 +133,13 @@ export default function Activities() {
 
           </div>
 
-          <div className="filter-field">
+          {/* FILTRO MODALIDAD */}
+          <div>
 
-            <label htmlFor="modalidad">
+            <label
+              htmlFor="modalidad"
+              className="block text-sm font-medium mb-2"
+            >
               Modalidad
             </label>
 
@@ -125,6 +147,7 @@ export default function Activities() {
               id="modalidad"
               value={modalidad}
               onChange={(e) => setModalidad(e.target.value)}
+              className="w-full p-3 border border-[#d5d5d5] rounded-lg bg-white text-[13px] cursor-pointer"
             >
               <option value="Todas">Todas</option>
               <option value="Presencial">Presencial</option>
@@ -134,9 +157,11 @@ export default function Activities() {
 
           </div>
 
+          {/* LIMPIAR FILTROS */}
           <button
-            className="clear-filters"
+            type="button"
             onClick={limpiarFiltros}
+            className="flex items-center justify-center gap-2 px-4 py-3 border border-[#FF4700] rounded-lg bg-transparent text-[#020100] text-[13px] font-medium whitespace-nowrap hover:bg-[#fff0ea] transition-colors md:col-span-2 lg:col-span-1"
           >
             <SlidersHorizontal size={18} />
             Limpiar filtros
@@ -144,19 +169,26 @@ export default function Activities() {
 
         </div>
 
-        <div className="activities-results">
+        {/* RESULTADOS */}
+        <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2 mb-6">
 
-          <h2>Próximas actividades</h2>
+          <h2 className="text-2xl font-bold mb-0">
+            Próximas actividades
+          </h2>
 
-          <span aria-live="polite">
+          <span
+            aria-live="polite"
+            className="text-[#666] text-sm"
+          >
             {actividadesFiltradas.length} actividades encontradas
           </span>
 
         </div>
 
+        {/* TARJETAS */}
         {actividadesFiltradas.length > 0 ? (
 
-          <div className="activities-grid">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
 
             {actividadesFiltradas.map((activity) => (
               <ActivityCard
@@ -169,17 +201,24 @@ export default function Activities() {
 
         ) : (
 
-          <div className="activities-empty">
+          /* SIN RESULTADOS */
+          <div className="text-center py-[70px] px-5 bg-[#f8f8f8] rounded-[14px]">
 
-            <Search size={42} />
+            <Search
+              size={42}
+              className="text-[#FF4700] mx-auto mb-5"
+            />
 
-            <h3>No encontramos actividades</h3>
+            <h3 className="text-xl font-bold mb-3">
+              No encontramos actividades
+            </h3>
 
-            <p>
+            <p className="mb-6">
               Prueba con otra búsqueda o modifica los filtros.
             </p>
 
             <button
+              type="button"
               className="btn"
               onClick={limpiarFiltros}
             >
