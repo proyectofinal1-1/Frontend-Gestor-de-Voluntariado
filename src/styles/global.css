@@ -6,6 +6,26 @@
 @import "tailwindcss/utilities.css" layer(utilities);
 
 /* =========================================
+   1. CONFIGURACIÓN DE TAILWIND CSS
+========================================= */
+
+@theme {
+    --color-corporativo: #FF4700;
+    --color-negro: #020100;
+    --color-blanco: #FFFFFF;
+    --color-gris: #9C9C9C;
+    --color-coral: #FFA37F;
+    --color-naranja-oscuro: #A83000;
+    --color-naranja-claro: #FFF0EA;
+    --color-fondo: #F8F8F8;
+    --color-borde: #E5E5E5;
+
+    --font-poppins: "Poppins", sans-serif;
+    --font-rubik: "Rubik", sans-serif;
+    --font-fira: "Fira Code", monospace;
+}
+
+/* =========================================
    2. VARIABLES CORPORATIVAS
 ========================================= */
 

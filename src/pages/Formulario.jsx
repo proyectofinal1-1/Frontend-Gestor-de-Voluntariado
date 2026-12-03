@@ -377,7 +377,7 @@ export default function Formulario() {
                   }
                   className={`relative flex flex-col text-left min-w-0 p-[9px] border rounded-xl bg-white text-[#020100] font-['Poppins',sans-serif] cursor-pointer snap-start transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
                     seleccionada
-                      ? "border-[#FF4700] outline outline-1 outline-[#FF4700] bg-[#fff4ee]"
+                      ? "border-[#FF4700] outline-1 outline-[#FF4700] bg-[#fff4ee]"
                       : "border-[#dedede] hover:border-[#FF4700]"
                   }`}
                 >
