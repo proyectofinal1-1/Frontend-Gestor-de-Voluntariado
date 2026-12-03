@@ -1,6 +1,7 @@
-
 import { useState } from "react";
 import { NavLink, Link } from "react-router-dom";
+import { LogIn } from "lucide-react";
+import { CircleUser } from "lucide-react";
 
 export default function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -53,6 +54,17 @@ export default function Navbar() {
           >
             Quiero ser voluntario/a
           </Link>
+
+          {/* ICONO INICIO DE SESIÓN */}
+          <Link
+            to="/admin"
+            aria-label="Iniciar sesión"
+            title="Iniciar sesión"
+            className="flex items-center justify-center !text-[#020100] transition-colors duration-200 hover:!text-[#FF4700]"
+          >
+            <CircleUser size={32} strokeWidth={1.75} />
+          </Link>
+
         </nav>
 
         {/* BOTÓN HAMBURGUESA */}
@@ -114,12 +126,21 @@ export default function Navbar() {
           >
             Quiero ser voluntario/a
           </Link>
+
+          {/* INICIO DE SESIÓN (MÓVIL) */}
+          <Link
+            to="/admin"
+            onClick={closeMenu}
+            aria-label="Iniciar sesión"
+            className="flex items-center justify-center !text-[#020100] transition-colors duration-200 hover:!text-[#FF4700]"
+          >
+            <CircleUser size={32} strokeWidth={1.75} />
+          </Link>
         </nav>
       )}
 
     </header>
   );
 }
-
 
 
