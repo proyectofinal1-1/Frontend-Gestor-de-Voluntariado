@@ -1,3 +1,4 @@
+
 import { Link } from "react-router-dom";
 import {
   Code,
@@ -5,12 +6,45 @@ import {
   ClipboardList,
   MailCheck,
   HandHeart,
+  CalendarDays,
+  MapPin,
   ArrowRight,
 } from "lucide-react";
 
 import Carousel from "../components/Carousel";
-import ActivityCard from "../components/ActivityCard";
-import { activities } from "../data/activities";
+
+const activities = [
+  {
+    id: 1,
+    name: "Mentorías tecnológicas",
+    date: "18 de abril · 17:00 h",
+    place: "Campus Madrid / Online",
+    desc: "Acompañamiento personalizado a estudiantes de bootcamp en buenas prácticas de programación y resolución de dudas técnicas.",
+    capacity: 8,
+    occupied: 1,
+    photo: 1,
+  },
+  {
+    id: 2,
+    name: "Masterclass de React",
+    date: "24 de abril · 18:00 h",
+    place: "Online en directo",
+    desc: "Sesión práctica sobre arquitectura de componentes, hooks y gestión de estado en aplicaciones web modernas.",
+    capacity: 4,
+    occupied: 1,
+    photo: 2,
+  },
+  {
+    id: 3,
+    name: "Simulación de entrevistas laborales",
+    date: "2 de mayo · 16:30 h",
+    place: "Campus Barcelona / Online",
+    desc: "Entrevistas de prueba con feedback constructivo para preparar procesos de selección junior.",
+    capacity: 10,
+    occupied: 0,
+    photo: 3,
+  },
+];
 
 export default function Home() {
   return (
@@ -128,6 +162,10 @@ export default function Home() {
                 Déjanos tus datos y selecciona las actividades
                 en las que te gustaría colaborar.
               </p>
+
+              <span className="step-cta">
+                Inscribirme <ArrowRight size={18} />
+              </span>
             </Link>
 
             <article className="step">
@@ -159,15 +197,15 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Actividades destacadas */}
+      {/* Próximas actividades */}
       <section className="wrap upcoming">
         <div className="section-head">
           <div>
             <h2>Próximas actividades</h2>
 
             <p>
-              Descubre las diferentes formas de colaborar
-              en nuestro programa de voluntariado corporativo.
+              Descubre las sesiones en las que podrás colaborar
+              una vez aceptada tu solicitud.
             </p>
           </div>
 
@@ -176,12 +214,45 @@ export default function Home() {
           </Link>
         </div>
 
-        <div className="grid grid-cols-3 items-stretch gap-6 max-lg:grid-cols-2 max-sm:grid-cols-1">
-          {activities.slice(0, 3).map((activity) => (
-            <ActivityCard
-              key={activity.id}
-              activity={activity}
-            />
+        <div className="three">
+          {activities.map((activity) => (
+            <article className="activity" key={activity.id}>
+              <img
+                src={`/images/voluntariado-${activity.photo}.webp`}
+                alt="Escena ilustrativa de voluntariado tecnológico"
+                loading="lazy"
+              />
+
+              <div className="activity-body">
+                <h3>{activity.name}</h3>
+
+                <small>
+                  <CalendarDays /> {activity.date}
+                </small>
+
+                <small>
+                  <MapPin /> {activity.place}
+                </small>
+
+                <p>{activity.desc}</p>
+
+                <div className="activity-bottom">
+                  <div className="capacity">
+                    <Users size={17} />
+
+                    <span>Plazas ocupadas:</span>
+
+                    <strong className="capacity-count">
+                      {activity.occupied}/{activity.capacity}
+                    </strong>
+                  </div>
+
+                  <Link className="btn" to="/actividades">
+                    Ver detalles
+                  </Link>
+                </div>
+              </div>
+            </article>
           ))}
         </div>
       </section>
