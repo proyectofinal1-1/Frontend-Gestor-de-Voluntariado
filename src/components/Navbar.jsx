@@ -1,6 +1,7 @@
-
 import { useState } from "react";
 import { NavLink, Link } from "react-router-dom";
+import { LogIn } from "lucide-react";
+import { CircleUser } from "lucide-react";
 
 export default function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -8,7 +9,7 @@ export default function Navbar() {
   const closeMenu = () => setMenuOpen(false);
 
   const linkStyle = ({ isActive }) =>
-    `text-sm font-medium transition-colors duration-200 hover:text-[#FF4700] ${isActive ? "text-[#FF4700]" : "text-[#020100]"
+    `text-sm font-medium transition-colors duration-200 hover:text-[#FF4700] ${isActive ? "!text-[#FF4700]" : "!text-[#020100]"
     }`;
 
   return (
@@ -49,10 +50,21 @@ export default function Navbar() {
 
           <Link
             to="/formulario"
-            className="inline-flex items-center justify-center bg-[#FF4700] text-white text-sm font-medium px-5 py-3 rounded-full transition-all duration-200 hover:bg-[#020100]"
+            className="inline-flex items-center justify-center bg-[#FF4700] text-white text-sm font-medium px-5 py-3 rounded-full transition-all duration-200 hover:bg-[#FFA37F]"
           >
             Quiero ser voluntario/a
           </Link>
+
+          {/* ICONO INICIO DE SESIÓN */}
+          <Link
+            to="/admin"
+            aria-label="Iniciar sesión"
+            title="Iniciar sesión"
+            className="flex items-center justify-center !text-[#020100] transition-colors duration-200 hover:!text-[#FF4700]"
+          >
+            <CircleUser size={32} strokeWidth={1.75} />
+          </Link>
+
         </nav>
 
         {/* BOTÓN HAMBURGUESA */}
@@ -110,9 +122,19 @@ export default function Navbar() {
           <Link
             to="/formulario"
             onClick={closeMenu}
-            className="inline-flex items-center justify-center bg-[#FF4700] text-white text-sm font-medium px-5 py-3 rounded-full transition-all duration-200 hover:bg-[#020100]"
+            className="inline-flex items-center justify-center bg-[#FF4700] text-white text-sm font-medium px-5 py-3 rounded-full transition-all duration-200 hover:bg-[#FFA37F]"
           >
             Quiero ser voluntario/a
+          </Link>
+
+          {/* INICIO DE SESIÓN (MÓVIL) */}
+          <Link
+            to="/admin"
+            onClick={closeMenu}
+            aria-label="Iniciar sesión"
+            className="flex items-center justify-center !text-[#020100] transition-colors duration-200 hover:!text-[#FF4700]"
+          >
+            <CircleUser size={32} strokeWidth={1.75} />
           </Link>
         </nav>
       )}
@@ -120,6 +142,5 @@ export default function Navbar() {
     </header>
   );
 }
-
 
 

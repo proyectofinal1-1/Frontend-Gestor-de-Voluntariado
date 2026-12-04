@@ -1,178 +1,275 @@
-
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useId } from "react";
 import { Link } from "react-router-dom";
-import { CalendarDays, MapPin, X } from "lucide-react";
+import {
+    CalendarDays,
+    MapPin,
+    X,
+    Users,
+    Tag,
+    Monitor,
+    ArrowRight
+} from "lucide-react";
 
 export default function ActivityModal({ activity, onClose }) {
 
-  const dialogRef = useRef(null);
+    const dialogRef = useRef(null);
+    const titleId = useId();
 
-  const disponibles = Math.max(
-    0,
-    activity.plazasTotales - activity.plazasOcupadas
-  );
+    const sinLimite = activity.plazasTotales === null;
 
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    const previousOverflow = document.body.style.overflow;
+    const esTipoActividad =
+        activity.fecha === "Por confirmar";
 
-    dialog.showModal();
-    document.body.style.overflow = "hidden";
+    const disponibles = sinLimite
+        ? null
+        : Math.max(
+            0,
+            activity.plazasTotales - activity.plazasOcupadas
+        );
 
-    return () => {
-      if (dialog.open) {
-        dialog.close();
-      }
-      document.body.style.overflow = previousOverflow;
-    };
-  }, []);
+    const puedeInscribirse =
+        esTipoActividad || sinLimite || disponibles > 0;
 
-  return (
-    <dialog
-      ref={dialogRef}
-      className="m-auto p-0 w-[calc(100%-24px)] max-w-[620px] max-h-[94dvh] border-0 rounded-xl md:rounded-2xl bg-white text-[#020100] overflow-y-auto shadow-[0_15px_60px_rgba(0,0,0,0.25)] backdrop:bg-[rgba(2,1,0,0.65)]"
-      aria-labelledby="modal-title"
+    const obtenerTextoPlazas = () => {
 
-      onCancel={(e) => {
-        e.preventDefault();
-        onClose();
-      }}
-
-      onClick={(e) => {
-        if (e.target === e.currentTarget) {
-          onClose();
+        if (sinLimite) {
+            return activity.plazasMinimas
+                ? `Desde ${activity.plazasMinimas} persona, sin límite establecido`
+                : "Según capacidad de acogida de la empresa";
         }
-      }}
-    >
 
-      <div className="relative w-full">
+        if (esTipoActividad && activity.plazasMinimas != null) {
+            return `${activity.plazasMinimas}-${activity.plazasTotales} personas voluntarias`;
+        }
 
-        {/* BOTÓN CERRAR */}
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Cerrar detalles"
-          className="absolute top-3.5 right-3.5 z-10 w-9 h-9 flex items-center justify-center rounded-full bg-white text-[#020100] shadow-md hover:bg-[#FF4700] transition-colors"
+        return `${disponibles}/${activity.plazasTotales} plazas disponibles`;
+    };
+
+    useEffect(() => {
+
+        const dialog = dialogRef.current;
+        const previousOverflow = document.body.style.overflow;
+
+        if (!dialog.open) {
+            dialog.showModal();
+        }
+
+        document.body.style.overflow = "hidden";
+
+        return () => {
+            if (dialog.open) {
+                dialog.close();
+            }
+
+            document.body.style.overflow = previousOverflow;
+        };
+
+    }, []);
+
+    return (
+        <dialog
+            ref={dialogRef}
+            className="fixed inset-0 m-auto max-h-[90dvh] w-[calc(100%-32px)] max-w-[650px] overflow-y-auto rounded-2xl border-0 bg-white p-0 text-[#020100] shadow-2xl backdrop:bg-black/60"
+            aria-labelledby={titleId}
+            onCancel={(e) => {
+                e.preventDefault();
+                onClose();
+            }}
+            onClick={(e) => {
+                if (e.target === e.currentTarget) {
+                    onClose();
+                }
+            }}
         >
-          <X size={19} />
-        </button>
 
-        {/* IMAGEN */}
-        <img
-          src={activity.imagen}
-          alt={activity.nombre}
-          className="block w-full aspect-[16/9] md:aspect-[2.15/1] object-cover"
-        />
+            <div className="relative">
 
-        {/* CONTENIDO */}
-        <div className="p-[18px] md:px-6 md:py-5">
+                {/* IMAGEN PRINCIPAL */}
 
-          {/* TÍTULO */}
-          <div className="flex justify-between items-start gap-4 mb-4">
+                <div className="relative">
 
-            <h2
-              id="modal-title"
-              className="text-lg md:text-[21px] font-bold tracking-tight leading-relaxed m-0"
-            >
-              {activity.nombre}
-            </h2>
+                    <img
+                        className="block h-[230px] w-full object-cover max-sm:h-[180px]"
+                        src={activity.imagen}
+                        alt={activity.nombre}
+                    />
 
-          </div>
+                    {/* CATEGORÍA */}
 
-          {/* FECHA Y UBICACIÓN */}
-          <div className="flex flex-col gap-2">
+                    <span className="absolute bottom-4 left-4 max-w-[85%] rounded-full bg-[#FFA37F] px-4 py-1.5 text-xs font-medium text-[#020100]">
+                        {activity.categoria}
+                    </span>
 
-            <div className="flex items-center gap-2.5 text-[13px]">
-              <CalendarDays
-                size={18}
-                className="text-[#FF4700] shrink-0"
-              />
+                    {/* BOTÓN CERRAR */}
 
-              <span>
-                {activity.fecha} · {activity.hora}
-              </span>
+                    <button
+                        type="button"
+                        className="absolute right-4 top-4 flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border-0 bg-white text-[#020100] shadow-md transition-colors hover:bg-[#FFA37F]"
+                        onClick={onClose}
+                        aria-label="Cerrar detalles"
+                    >
+                        <X size={20} />
+                    </button>
+
+                </div>
+
+                {/* CONTENIDO */}
+
+                <div className="p-7 max-sm:p-5">
+
+                    <h2
+                        id={titleId}
+                        className="mb-5! text-[26px]! font-bold! leading-tight! max-sm:text-[22px]!"
+                    >
+                        {activity.nombre}
+                    </h2>
+
+                    {/* FECHA Y UBICACIÓN */}
+
+                    <div className="mb-5 flex flex-col gap-3">
+
+                        <div className="flex items-center gap-3 text-sm text-[#666666]">
+
+                            <CalendarDays
+                                size={19}
+                                className="shrink-0 text-[#A83000]"
+                            />
+
+                            <span>
+                                {activity.fecha === "Por confirmar"
+                                    ? "Fecha y horario por confirmar"
+                                    : `${activity.fecha} · ${activity.hora}`}
+                            </span>
+
+                        </div>
+
+                        <div className="flex items-center gap-3 text-sm text-[#666666]">
+
+                            <MapPin
+                                size={19}
+                                className="shrink-0 text-[#A83000]"
+                            />
+
+                            <span>
+                                {activity.lugar === "Por confirmar"
+                                    ? "Ubicación por confirmar"
+                                    : activity.lugar}
+                            </span>
+
+                        </div>
+
+                    </div>
+
+                    {/* DESCRIPCIÓN */}
+
+                    <div className="border-0 border-t border-solid border-[#E5E5E5] py-5">
+
+                        <h3 className="mb-3! text-base! font-bold!">
+                            Sobre esta actividad
+                        </h3>
+
+                        <p className="mb-0! text-sm leading-relaxed text-[#555555]">
+                            {activity.descripcion}
+                        </p>
+
+                    </div>
+
+                    {/* PLAZAS DE VOLUNTARIADO */}
+
+                    <div className="mb-5 flex items-center gap-4 rounded-xl border border-solid border-[#FFD5C5] bg-[#FFF0EA] p-4">
+
+                        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white text-[#A83000]">
+
+                            <Users size={23} />
+
+                        </div>
+
+                        <div>
+
+                            <p className="mb-1! text-xs font-medium text-[#A83000]">
+                                Plazas de voluntariado
+                            </p>
+
+                            <strong className="text-sm font-bold text-[#020100]">
+                                {obtenerTextoPlazas()}
+                            </strong>
+
+                            {esTipoActividad && (
+                                <p className="mb-0! mt-1! text-xs text-[#666666]">
+                                    Capacidad orientativa según la actividad.
+                                </p>
+                            )}
+
+                        </div>
+
+                    </div>
+
+                    {/* INFORMACIÓN ADICIONAL */}
+
+                    <div className="mb-6 flex flex-col gap-3">
+
+                        <div className="flex items-center gap-3 text-sm">
+
+                            <Tag
+                                size={18}
+                                className="shrink-0 text-[#A83000]"
+                            />
+
+                            <span>
+                                <strong>Categoría:</strong>{" "}
+                                {activity.categoria}
+                            </span>
+
+                        </div>
+
+                        <div className="flex items-center gap-3 text-sm">
+
+                            <Monitor
+                                size={18}
+                                className="shrink-0 text-[#A83000]"
+                            />
+
+                            <span>
+                                <strong>Modalidad:</strong>{" "}
+                                {activity.modalidad}
+                            </span>
+
+                        </div>
+
+                    </div>
+
+                    {/* BOTÓN DE INSCRIPCIÓN */}
+
+                    {puedeInscribirse ? (
+
+                        <Link
+                            className="flex w-full items-center justify-center gap-3 rounded-lg bg-[#FF4700] px-5 py-3.5 text-sm font-medium text-[#020100]! no-underline transition-colors hover:bg-[#FFA37F]"
+                            to="/formulario"
+                            state={{ actividadId: activity.id }}
+                            onClick={onClose}
+                        >
+                            Inscribirme
+
+                            <ArrowRight size={19} />
+
+                        </Link>
+
+                    ) : (
+
+                        <button
+                            type="button"
+                            className="w-full cursor-not-allowed rounded-lg border-0 bg-[#E5E5E5] px-5 py-3.5 text-sm font-medium text-[#666666]"
+                            disabled
+                        >
+                            Plazas agotadas
+                        </button>
+
+                    )}
+
+                </div>
+
             </div>
 
-            <div className="flex items-center gap-2.5 text-[13px]">
-              <MapPin
-                size={18}
-                className="text-[#FF4700] shrink-0"
-              />
-
-              <span>{activity.lugar}</span>
-            </div>
-
-          </div>
-
-          <hr className="border-0 border-t border-[#e5e5e5] my-4" />
-
-          {/* DESCRIPCIÓN */}
-          <p className="text-[13px] md:text-sm leading-[1.7] m-0">
-            {activity.descripcion}
-          </p>
-
-          <hr className="border-0 border-t border-[#e5e5e5] my-4" />
-
-          {/* PLAZAS DISPONIBLES */}
-          <div className="flex items-baseline flex-wrap gap-1.5 mb-2">
-
-            <strong className="text-[#a83000] text-[21px] md:text-[23px] font-bold">
-              {disponibles}/{activity.plazasTotales}
-            </strong>
-
-            <span className="text-sm font-medium">
-              plazas disponibles
-            </span>
-
-          </div>
-
-          {/* INFORMACIÓN EXTRA */}
-          <div className="mb-[18px]">
-
-            <p className="text-sm mb-1">
-              <strong className="text-[#a83000] font-medium">
-                Categoría:
-              </strong>{" "}
-              {activity.categoria}
-            </p>
-
-            <p className="text-sm m-0">
-              <strong className="text-[#a83000] font-medium">
-                Modalidad:
-              </strong>{" "}
-              {activity.modalidad}
-            </p>
-
-          </div>
-
-          {/* BOTÓN INSCRIPCIÓN */}
-          {disponibles > 0 ? (
-
-            <Link
-              className="flex justify-center items-center w-full py-3 px-5 rounded-full bg-[#FF4700] text-[#020100] font-medium text-sm hover:bg-[#FFA37F] transition-colors"
-              to="/formulario"
-              state={{ actividadId: activity.id }}
-              onClick={onClose}
-            >
-              Inscribirme
-            </Link>
-
-          ) : (
-
-            <button
-              type="button"
-              disabled
-              className="flex justify-center items-center w-full py-3 px-5 rounded-full bg-[#e5e5e5] text-[#666] font-medium text-sm cursor-not-allowed"
-            >
-              Plazas agotadas
-            </button>
-
-          )}
-
-        </div>
-
-      </div>
-
-    </dialog>
-  );
+        </dialog>
+    );
 }

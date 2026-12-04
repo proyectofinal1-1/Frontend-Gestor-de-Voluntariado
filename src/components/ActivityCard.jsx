@@ -1,88 +1,128 @@
-
 import { useState } from "react";
 import {
   CalendarDays,
   MapPin,
-  ArrowRight
+  ArrowRight,
+  Users
 } from "lucide-react";
 
 import ActivityModal from "./ActivityModal";
 
 export default function ActivityCard({ activity }) {
 
-  const [mostrarDetalles, setMostrarDetalles] = useState(false);
+  const [mostrarDetalles, setMostrarDetalles] =
+    useState(false);
 
-  const disponibles = Math.max(
-    0,
-    activity.plazasTotales - activity.plazasOcupadas
-  );
+  const obtenerTextoPlazas = () => {
+    if (activity.plazasTotales === null) {
+      return activity.plazasMinimas
+        ? "Sin límite establecido"
+        : "Plazas variables";
+    }
+
+    if (activity.plazasMinimas != null) {
+      return `${activity.plazasMinimas}-${activity.plazasTotales} plazas`;
+    }
+
+    const disponibles = Math.max(
+      0,
+      activity.plazasTotales - activity.plazasOcupadas
+    );
+
+    return disponibles > 0
+      ? `${disponibles} plazas disponibles`
+      : "Plazas agotadas";
+  };
 
   return (
     <>
-      {/* TARJETA */}
-      <article className="bg-white border border-[#e5e5e5] rounded-xl overflow-hidden flex flex-col hover:shadow-lg transition-shadow">
+      <article className="flex h-full min-w-0 flex-col overflow-hidden rounded-xl border border-solid border-[#E5E5E5] bg-white transition-shadow duration-200 hover:shadow-lg">
 
-        {/* IMAGEN */}
+        {/* IMAGEN Y CATEGORÍA */}
+
         <div className="relative overflow-hidden">
 
           <img
             src={activity.imagen}
             alt={activity.nombre}
-            className="w-full aspect-[16/10] object-cover"
+            loading="lazy"
+            className="block aspect-[16/10] w-full object-cover"
           />
 
-          <span className="absolute top-3.5 left-3.5 bg-white text-[#020100] px-3 py-1.5 rounded-full text-[11px] font-medium">
+          <span className="absolute left-3 top-3 max-w-[90%] rounded-full bg-[#FFA37F] px-3 py-1.5 text-xs font-medium text-[#020100]">
             {activity.categoria}
           </span>
 
         </div>
 
         {/* CONTENIDO */}
-        <div className="p-5 flex flex-col flex-1">
 
-          <h3 className="text-xl font-bold mb-4">
+        <div className="flex flex-1 flex-col p-5">
+
+          <h3 className="mb-4! text-lg! font-bold! leading-snug! text-[#020100]">
             {activity.nombre}
           </h3>
 
-          {/* FECHA */}
-          <small className="flex items-center gap-2 text-sm text-[#666] mb-2">
+          {/* FECHA Y HORA */}
+
+          <div className="mb-2 flex items-center gap-2 text-xs text-[#666666]">
+
             <CalendarDays
               size={17}
-              className="text-[#FF4700] shrink-0"
+              className="shrink-0 text-[#A83000]"
             />
-            {activity.fecha} · {activity.hora}
-          </small>
+
+            <span>
+              {activity.fecha === "Por confirmar"
+                ? "Fecha por confirmar"
+                : `${activity.fecha} · ${activity.hora}`}
+            </span>
+
+          </div>
 
           {/* UBICACIÓN */}
-          <small className="flex items-center gap-2 text-sm text-[#666] mb-3">
+
+          <div className="mb-2 flex items-center gap-2 text-xs text-[#666666]">
+
             <MapPin
               size={17}
-              className="text-[#FF4700] shrink-0"
+              className="shrink-0 text-[#A83000]"
             />
-            {activity.lugar}
-          </small>
+
+            <span>
+              {activity.lugar === "Por confirmar"
+                ? "Ubicación por confirmar"
+                : activity.lugar}
+            </span>
+
+          </div>
 
           {/* DESCRIPCIÓN */}
-          <p className="text-sm leading-relaxed text-[#555] mb-5">
+
+          <p className="mt-3! mb-5! text-sm leading-relaxed text-[#555555]">
             {activity.descripcion}
           </p>
 
           {/* PLAZAS Y BOTÓN */}
-          <div className="flex items-center justify-between gap-3 flex-wrap mt-auto pt-4 border-t border-[#e5e5e5]">
 
-            <span className={`text-sm font-medium ${
-              disponibles > 0
-                ? "text-[#020100]"
-                : "text-[#a83000]"
-            }`}>
-              {disponibles > 0
-                ? `${disponibles} plazas disponibles`
-                : "Plazas agotadas"}
-            </span>
+          <div className="mt-auto flex flex-wrap items-center justify-between gap-3 border-0 border-t border-solid border-[#E5E5E5] pt-4">
+
+            <div className="flex items-center gap-2 text-xs font-medium text-[#A83000]">
+
+              <Users
+                size={17}
+                className="shrink-0"
+              />
+
+              <span>
+                {obtenerTextoPlazas()}
+              </span>
+
+            </div>
 
             <button
               type="button"
-              className="btn flex items-center gap-2 activity-detail-button"
+              className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg border-0 bg-[#FF4700] px-4 py-2.5 text-xs! font-medium! text-[#020100] transition-colors duration-200 hover:bg-[#FFA37F]"
               onClick={() => setMostrarDetalles(true)}
             >
               Ver detalles
@@ -95,7 +135,8 @@ export default function ActivityCard({ activity }) {
 
       </article>
 
-      {/* MODAL */}
+      {/* MODAL DE ACTIVIDAD */}
+
       {mostrarDetalles && (
         <ActivityModal
           activity={activity}

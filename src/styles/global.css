@@ -928,7 +928,7 @@ textarea:focus-visible {
     inset: 0;
     background: linear-gradient(
         to bottom,
-        transparent 30%,
+        transparent 10%,
         #FFF0EA 100%
     );
     pointer-events: none;
