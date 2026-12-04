@@ -127,9 +127,10 @@ export default function AboutUs() {
 
                         </div>
 
-                        <div
+                        <img
+                            src="/images/leire-garcia-factoria-f5.jpg"
+                            alt="Leire García Soriano"
                             className="contact-photo"
-                            aria-hidden="true"
                         />
 
                     </div>
