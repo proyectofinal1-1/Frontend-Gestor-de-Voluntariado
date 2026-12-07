@@ -1,5 +1,5 @@
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
 import {
   User,
@@ -10,7 +10,7 @@ import {
   Check,
   Send
 } from "lucide-react";
-import { activities } from "../data/activities";
+import { activities as actividadesLocales } from "../data/activities";
 
 const API_URL = import.meta.env.VITE_API_URL;
 
@@ -26,24 +26,105 @@ const empresas = [
 export default function Formulario() {
   const location = useLocation();
 
-  const actividadInicial = activities.find(
-    (actividad) =>
-      actividad.id === location.state?.actividadId &&
-      actividad.plazasOcupadas < actividad.plazasTotales
-  );
+  const [actividades, setActividades] = useState([]);
+  const [cargandoActividades, setCargandoActividades] = useState(true);
+  const [errorActividades, setErrorActividades] = useState("");
 
   const [empresa, setEmpresa] = useState("");
   const [otraEmpresa, setOtraEmpresa] = useState(false);
   const [nombreEmpresa, setNombreEmpresa] = useState("");
 
-  const [seleccionadas, setSeleccionadas] = useState(
-    actividadInicial ? [actividadInicial.id] : []
-  );
+  const [seleccionadas, setSeleccionadas] = useState([]);
 
   const [mensaje, setMensaje] = useState("");
   const [error, setError] = useState("");
   const [enviando, setEnviando] = useState(false);
 
+  // CARGAR ACTIVIDADES DESDE RENDER
+  const cargarActividades = async () => {
+    try {
+      setCargandoActividades(true);
+      setErrorActividades("");
+
+      if (!API_URL) {
+        throw new Error(
+          "No está configurada la dirección de la API."
+        );
+      }
+
+      const respuesta = await fetch(`${API_URL}/activities`);
+
+      if (!respuesta.ok) {
+        throw new Error(
+          "No se pudieron cargar las actividades."
+        );
+      }
+
+      const datos = await respuesta.json();
+
+      const actividadesPreparadas = datos.map((actividad) => {
+        // Buscamos la imagen local correspondiente al ID
+        const actividadLocal = actividadesLocales.find(
+          (local) => Number(local.id) === Number(actividad.id)
+        );
+
+        return {
+          ...actividad,
+          nombre: actividad.title,
+          descripcion: actividad.description,
+          plazasOcupadas: Number(
+            actividad.plazas_ocupadas ?? 0
+          ),
+          plazasTotales: Number(
+            actividad.plazas_totales ?? actividad.spots ?? 0
+          ),
+          plazasDisponibles: Number(
+            actividad.plazas_disponibles ??
+            Math.max(
+              Number(actividad.plazas_totales ?? actividad.spots ?? 0) -
+              Number(actividad.plazas_ocupadas ?? 0),
+              0
+            )
+          ),
+          imagen:
+            actividadLocal?.imagen ??
+            "/images/voluntariado-1.webp"
+        };
+      });
+
+      setActividades(actividadesPreparadas);
+
+      // Seleccionar automáticamente la actividad elegida
+      // en la página anterior, si todavía tiene plazas.
+      const idInicial = location.state?.actividadId;
+
+      if (idInicial !== undefined && idInicial !== null) {
+        const actividadInicial = actividadesPreparadas.find(
+          (actividad) =>
+            Number(actividad.id) === Number(idInicial) &&
+            actividad.plazasDisponibles > 0
+        );
+
+        if (actividadInicial) {
+          setSeleccionadas([actividadInicial.id]);
+        }
+      }
+
+    } catch (error) {
+      console.error("Error cargando actividades:", error);
+      setErrorActividades(error.message);
+
+    } finally {
+      setCargandoActividades(false);
+    }
+  };
+
+  // CARGA INICIAL
+  useEffect(() => {
+    cargarActividades();
+  }, []);
+
+  // SELECCIONAR ACTIVIDADES
   const seleccionarActividad = (id) => {
     setError("");
     setMensaje("");
@@ -61,6 +142,7 @@ export default function Formulario() {
     });
   };
 
+  // ENVIAR FORMULARIO A RENDER
   const enviarFormulario = async (e) => {
     e.preventDefault();
 
@@ -85,6 +167,12 @@ export default function Formulario() {
       return;
     }
 
+    if (!API_URL) {
+      setError("No está configurada la dirección de la API.");
+      return;
+    }
+
+    // Datos adaptados al esquema de FastAPI
     const payload = {
       name: datos.get("nombre"),
       email: datos.get("email"),
@@ -110,7 +198,7 @@ export default function Formulario() {
         }
       );
 
-      const resultado = await respuesta.json();
+      const resultado = await respuesta.json().catch(() => ({}));
 
       if (!respuesta.ok) {
         throw new Error(
@@ -121,6 +209,7 @@ export default function Formulario() {
 
       setMensaje("¡Solicitud enviada correctamente!");
 
+      // Limpiar formulario
       e.target.reset();
 
       setSeleccionadas([]);
@@ -128,13 +217,18 @@ export default function Formulario() {
       setOtraEmpresa(false);
       setNombreEmpresa("");
 
+      // Actualizar plazas después de la inscripción
+      await cargarActividades();
+
     } catch (error) {
       setMensaje("");
+
       setError(
         error.message === "Failed to fetch"
           ? "No se pudo conectar con el servidor. Comprueba que la API está disponible."
           : error.message
       );
+
     } finally {
       setEnviando(false);
     }
@@ -373,20 +467,37 @@ export default function Formulario() {
             te gustaría colaborar.
           </p>
 
+          {/* ESTADO DE CARGA Y ERRORES */}
+          {cargandoActividades && (
+            <p className="text-xs text-[#666] my-3" role="status">
+              Cargando actividades...
+            </p>
+          )}
+
+          {errorActividades && (
+            <p className="text-red-700 text-xs my-3" role="alert">
+              {errorActividades}
+            </p>
+          )}
+
+          {!cargandoActividades &&
+            !errorActividades &&
+            actividades.length === 0 && (
+              <p className="text-xs text-[#666] my-3">
+                No hay actividades disponibles actualmente.
+              </p>
+            )}
+
           {/* CARRUSEL DE ACTIVIDADES */}
           <div className="grid grid-flow-col auto-cols-[78%] sm:auto-cols-[calc((100%-24px)/3)] gap-3 overflow-x-auto snap-x snap-mandatory px-0.5 pt-1 pb-3 [scrollbar-width:thin] [scrollbar-color:#FFA37F_#f5f5f5]">
 
-            {activities.map((actividad) => {
+            {actividades.map((actividad) => {
 
               const seleccionada = seleccionadas.includes(
                 actividad.id
               );
 
-              const disponibles = Math.max(
-                0,
-                actividad.plazasTotales -
-                actividad.plazasOcupadas
-              );
+              const disponibles = actividad.plazasDisponibles;
 
               const deshabilitada =
                 disponibles === 0 ||
@@ -397,7 +508,7 @@ export default function Formulario() {
                   key={actividad.id}
                   type="button"
                   aria-pressed={seleccionada}
-                  disabled={deshabilitada || enviando}
+                  disabled={deshabilitada || enviando || cargandoActividades}
                   onClick={() =>
                     seleccionarActividad(actividad.id)
                   }
@@ -492,7 +603,7 @@ export default function Formulario() {
           {/* ENVIAR */}
           <button
             type="submit"
-            disabled={enviando}
+            disabled={enviando || cargandoActividades || !!errorActividades}
             className="flex items-center justify-center gap-2 w-full bg-[#FF4700] text-[#020100] border-0 rounded-[7px] px-5 py-3 font-['Poppins',sans-serif] text-[15px] font-medium cursor-pointer hover:bg-[#FFA37F] transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
           >
             <Send size={17} />
