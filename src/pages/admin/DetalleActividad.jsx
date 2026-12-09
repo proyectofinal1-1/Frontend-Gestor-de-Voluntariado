@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 
@@ -62,7 +61,7 @@ export default function DetalleActividad() {
   const {
     actividades,
     solicitudes,
-    setSolicitudes
+    actualizarAsistencia
   } = useVoluntariado();
 
   // ESTADOS
@@ -72,6 +71,8 @@ export default function DetalleActividad() {
     useState("Todos");
 
   const [mensaje, setMensaje] = useState("");
+  const [esError, setEsError] = useState(false);
+  const [actualizandoId, setActualizandoId] = useState(null);
 
   // BUSCAR ACTIVIDAD
 
@@ -126,7 +127,7 @@ export default function DetalleActividad() {
 
   const participantes = solicitudes.filter(
     (solicitud) =>
-      solicitud.actividadId === actividad.id &&
+      String(solicitud.actividadId) === String(actividad.id) &&
       solicitud.estado === "Aceptada"
   );
 
@@ -219,9 +220,9 @@ export default function DetalleActividad() {
     }
   );
 
-  // REGISTRAR ASISTENCIA
+  // REGISTRAR ASISTENCIA EN SUPABASE
 
-  const registrarAsistencia = (
+  const registrarAsistencia = async (
     solicitudId,
     nuevaAsistencia
   ) => {
@@ -232,24 +233,55 @@ export default function DetalleActividad() {
       "No asistió"
     ];
 
-    if (!estadosValidos.includes(nuevaAsistencia)) {
+    if (
+      !estadosValidos.includes(nuevaAsistencia) ||
+      actualizandoId !== null
+    ) {
       return;
     }
 
-    setSolicitudes((anteriores) =>
-      anteriores.map((solicitud) =>
-        solicitud.id === solicitudId &&
-        solicitud.actividadId === actividad.id &&
-        solicitud.estado === "Aceptada"
-          ? {
-              ...solicitud,
-              asistencia: nuevaAsistencia
-            }
-          : solicitud
-      )
-    );
+    setActualizandoId(solicitudId);
+    setMensaje("");
+    setEsError(false);
 
-    setMensaje("Asistencia actualizada correctamente.");
+    try {
+
+      const resultado = await actualizarAsistencia(
+        solicitudId,
+        nuevaAsistencia
+      );
+
+      if (!resultado.ok) {
+        throw new Error(
+          resultado.mensaje ||
+          "No se pudo actualizar la asistencia."
+        );
+      }
+
+      setMensaje(
+        resultado.mensaje ||
+        "Asistencia actualizada correctamente."
+      );
+
+    } catch (error) {
+
+      console.error(
+        "Error registrando asistencia:",
+        error
+      );
+
+      setEsError(true);
+
+      setMensaje(
+        error.message ||
+        "No se pudo actualizar la asistencia."
+      );
+
+    } finally {
+
+      setActualizandoId(null);
+
+    }
   };
 
   // LIMPIAR FILTROS
@@ -296,10 +328,6 @@ export default function DetalleActividad() {
         <p className="m-0! text-sm text-[#666666]">
           Consulta los participantes y registra su
           asistencia a la actividad.
-        </p>
-
-        <p className="mt-3! mb-0! text-xs text-[#777777]">
-          Vista de demostración · Datos provisionales
         </p>
 
       </div>
@@ -552,21 +580,28 @@ export default function DetalleActividad() {
 
       </div>
 
-      {/* MENSAJE DE CONFIRMACIÓN */}
+      {/* MENSAJE DE CONFIRMACIÓN O ERROR */}
 
       {mensaje && (
 
         <div
           role="status"
-          className="
+          className={`
             flex items-center gap-2.5
             p-3.5 rounded-lg
-            bg-[#E7F5EB] text-[#166534]
+            ${esError
+              ? "bg-[#FEECEC] text-[#991B1B]"
+              : "bg-[#E7F5EB] text-[#166534]"
+            }
             text-[13px]
-          "
+          `}
         >
 
-          <CheckCircle2 size={20} className="shrink-0" />
+          {esError ? (
+            <AlertCircle size={20} className="shrink-0" />
+          ) : (
+            <CheckCircle2 size={20} className="shrink-0" />
+          )}
 
           <span className="flex-1">{mensaje}</span>
 
@@ -867,6 +902,7 @@ export default function DetalleActividad() {
                         aria-label={`Asistencia de ${participante.nombre}`}
                         className={`${estiloSelect} w-full`}
                         value={asistencia}
+                        disabled={actualizandoId !== null}
                         onChange={(e) =>
                           registrarAsistencia(
                             participante.id,
@@ -888,6 +924,12 @@ export default function DetalleActividad() {
                         </option>
 
                       </select>
+
+                      {actualizandoId === participante.id && (
+                        <p className="mt-1 mb-0 text-[11px] text-[#777777]">
+                          Guardando...
+                        </p>
+                      )}
 
                     </td>
 
