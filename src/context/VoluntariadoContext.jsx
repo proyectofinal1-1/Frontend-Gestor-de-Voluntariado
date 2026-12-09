@@ -520,14 +520,29 @@ export function VoluntariadoProvider({ children }) {
   // ASISTENCIA
   // ==========================================
 
-  const actualizarAsistencia = async (id, nuevaAsistencia) => {
 
+  const actualizarAsistencia = async (id, nuevaAsistencia, horas = 0) => {
     const asistencia = asistenciaParaAPI(nuevaAsistencia);
+    const horasNumericas = Number(horas);
 
     if (!["pending", "attended", "absent"].includes(asistencia)) {
       return {
         ok: false,
         mensaje: "El estado de asistencia no es válido."
+      };
+    }
+
+    if (
+      asistencia === "attended" &&
+      (
+        !Number.isFinite(horasNumericas) ||
+        horasNumericas < 0 ||
+        horasNumericas > 24
+      )
+    ) {
+      return {
+        ok: false,
+        mensaje: "Introduce un número de horas entre 0 y 24."
       };
     }
 
@@ -540,7 +555,8 @@ export function VoluntariadoProvider({ children }) {
             "Content-Type": "application/json"
           },
           body: JSON.stringify({
-            attendance_status: asistencia
+            attendance_status: asistencia,
+            hours: asistencia === "attended" ? horasNumericas : 0
           })
         }
       );
@@ -553,18 +569,18 @@ export function VoluntariadoProvider({ children }) {
 
       return {
         ok: true,
-        mensaje: "Asistencia actualizada correctamente."
+        mensaje: "Asistencia y horas actualizadas correctamente."
       };
-
     } catch (error) {
       console.error("Error actualizando asistencia:", error);
 
       return {
         ok: false,
-        mensaje: error.message
+        mensaje: error.message || "No se pudo actualizar la asistencia."
       };
     }
   };
+
 
 
   // ==========================================

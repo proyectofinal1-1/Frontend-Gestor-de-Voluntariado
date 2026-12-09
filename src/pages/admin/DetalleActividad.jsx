@@ -73,7 +73,7 @@ export default function DetalleActividad() {
   const [mensaje, setMensaje] = useState("");
   const [esError, setEsError] = useState(false);
   const [actualizandoId, setActualizandoId] = useState(null);
-
+  const [borradores, setBorradores] = useState({});
   // BUSCAR ACTIVIDAD
 
   const actividad = actividades.find(
@@ -142,13 +142,13 @@ export default function DetalleActividad() {
   const porcentaje =
     actividad.plazasTotales > 0
       ? Math.min(
-          100,
-          Math.max(
-            0,
-            actividad.plazasOcupadas /
-            actividad.plazasTotales * 100
-          )
+        100,
+        Math.max(
+          0,
+          actividad.plazasOcupadas /
+          actividad.plazasTotales * 100
         )
+      )
       : 0;
 
   // ESTADÍSTICAS DE ASISTENCIA
@@ -222,11 +222,12 @@ export default function DetalleActividad() {
 
   // REGISTRAR ASISTENCIA EN SUPABASE
 
+
   const registrarAsistencia = async (
     solicitudId,
-    nuevaAsistencia
+    nuevaAsistencia,
+    horas
   ) => {
-
     const estadosValidos = [
       "Pendiente",
       "Asistió",
@@ -240,15 +241,33 @@ export default function DetalleActividad() {
       return;
     }
 
+    const horasNumericas =
+      horas === "" || horas === null || horas === undefined
+        ? NaN
+        : Number(horas);
+
+    if (
+      nuevaAsistencia === "Asistió" &&
+      (
+        !Number.isFinite(horasNumericas) ||
+        horasNumericas < 0 ||
+        horasNumericas > 24
+      )
+    ) {
+      setEsError(true);
+      setMensaje("Introduce un número de horas entre 0 y 24.");
+      return;
+    }
+
     setActualizandoId(solicitudId);
     setMensaje("");
     setEsError(false);
 
     try {
-
       const resultado = await actualizarAsistencia(
         solicitudId,
-        nuevaAsistencia
+        nuevaAsistencia,
+        nuevaAsistencia === "Asistió" ? horasNumericas : 0
       );
 
       if (!resultado.ok) {
@@ -258,31 +277,31 @@ export default function DetalleActividad() {
         );
       }
 
+      setBorradores((anteriores) => {
+        const nuevos = { ...anteriores };
+        delete nuevos[solicitudId];
+        return nuevos;
+      });
+
       setMensaje(
         resultado.mensaje ||
-        "Asistencia actualizada correctamente."
+        "Asistencia y horas actualizadas correctamente."
       );
 
     } catch (error) {
-
-      console.error(
-        "Error registrando asistencia:",
-        error
-      );
+      console.error("Error registrando asistencia:", error);
 
       setEsError(true);
-
       setMensaje(
         error.message ||
         "No se pudo actualizar la asistencia."
       );
 
     } finally {
-
       setActualizandoId(null);
-
     }
   };
+
 
   // LIMPIAR FILTROS
 
@@ -894,44 +913,102 @@ export default function DetalleActividad() {
 
                     </td>
 
-                    {/* REGISTRAR ASISTENCIA */}
+
+                    {/* REGISTRAR ASISTENCIA Y HORAS */}
 
                     <td>
+                      {(() => {
+                        const borrador = borradores[participante.id] || {
+                          asistencia: participante.asistencia || "Pendiente",
+                          horas: participante.horas ?? 0
+                        };
 
-                      <select
-                        aria-label={`Asistencia de ${participante.nombre}`}
-                        className={`${estiloSelect} w-full`}
-                        value={asistencia}
-                        disabled={actualizandoId !== null}
-                        onChange={(e) =>
-                          registrarAsistencia(
-                            participante.id,
-                            e.target.value
-                          )
-                        }
-                      >
+                        const guardando = actualizandoId === participante.id;
 
-                        <option value="Pendiente">
-                          Pendiente
-                        </option>
+                        return (
+                          <div className="flex flex-col gap-2 min-w-[170px]">
 
-                        <option value="Asistió">
-                          Asistió
-                        </option>
+                            <select
+                              aria-label={`Asistencia de ${participante.nombre}`}
+                              className={estiloSelect}
+                              value={borrador.asistencia}
+                              disabled={actualizandoId !== null}
+                              onChange={(e) => {
+                                const nuevaAsistencia = e.target.value;
 
-                        <option value="No asistió">
-                          No asistió
-                        </option>
+                                setBorradores((anteriores) => ({
+                                  ...anteriores,
+                                  [participante.id]: {
+                                    ...borrador,
+                                    asistencia: nuevaAsistencia,
+                                    horas:
+                                      nuevaAsistencia === "Asistió"
+                                        ? borrador.horas
+                                        : 0
+                                  }
+                                }));
+                              }}
+                            >
+                              <option value="Pendiente">Pendiente</option>
+                              <option value="Asistió">Asistió</option>
+                              <option value="No asistió">No asistió</option>
+                            </select>
 
-                      </select>
+                            {borrador.asistencia === "Asistió" && (
+                              <input
+                                type="number"
+                                min="0"
+                                max="24"
+                                step="0.5"
+                                required
+                                aria-label={`Horas realizadas por ${participante.nombre}`}
+                                placeholder="Horas realizadas"
+                                value={borrador.horas}
+                                disabled={actualizandoId !== null}
+                                onChange={(e) => {
+                                  setBorradores((anteriores) => ({
+                                    ...anteriores,
+                                    [participante.id]: {
+                                      ...borrador,
+                                      horas: e.target.value
+                                    }
+                                  }));
+                                }}
+                                className={`
+              ${estiloSelect}
+              w-full
+            `}
+                              />
+                            )}
 
-                      {actualizandoId === participante.id && (
-                        <p className="mt-1 mb-0 text-[11px] text-[#777777]">
-                          Guardando...
-                        </p>
-                      )}
+                            <button
+                              type="button"
+                              disabled={actualizandoId !== null}
+                              onClick={() =>
+                                registrarAsistencia(
+                                  participante.id,
+                                  borrador.asistencia,
+                                  borrador.horas
+                                )
+                              }
+                              className="
+            px-3 py-2 rounded-lg
+            border-0 bg-corporativo
+            text-negro text-xs font-semibold
+            cursor-pointer
+            hover:bg-coral
+            disabled:opacity-50
+            disabled:cursor-not-allowed
+          "
+                            >
+                              {guardando ? "Guardando..." : "Guardar cambios"}
+                            </button>
 
+                          </div>
+                        );
+                      })()}
                     </td>
+
 
                   </tr>
 
