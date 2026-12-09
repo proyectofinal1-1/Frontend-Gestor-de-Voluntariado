@@ -4,6 +4,8 @@ import ChatButton from "./ChatButton";
 import ChatMessage from "./ChatMessage";
 import { sendMessage } from "../../services/chatbotService";
 
+const API_URL = import.meta.env.VITE_API_URL;
+
 const initialMessage = {
   role: "assistant",
   content:
