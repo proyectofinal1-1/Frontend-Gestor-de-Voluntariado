@@ -7,13 +7,35 @@ import {
   useCallback
 } from "react";
 
-import { activities as actividadesIniciales } from "../data/activities";
-
 const VoluntariadoContext = createContext(null);
 
-const API_URL = import.meta.env.VITE_API_URL;
+// URL de la API de Render
+const API_URL = (
+  import.meta.env.VITE_API_URL ||
+  "https://api-gestor-de-voluntariado.onrender.com"
+).replace(/\/$/, "");
 
-const traducirEstado = (estado) => {
+
+// ==========================================
+// FUNCIONES AUXILIARES
+// ==========================================
+
+// Convertir errores de la API en mensajes legibles
+
+async function obtenerError(response) {
+  try {
+    const data = await response.json();
+
+    return data.detail || data.mensaje || "Ha ocurrido un error.";
+  } catch {
+    return "No se ha podido completar la operación.";
+  }
+}
+
+
+// Convertir estados de solicitudes
+
+function adaptarEstadoSolicitud(estado) {
   const estados = {
     pending: "Pendiente",
     accepted: "Aceptada",
@@ -21,9 +43,25 @@ const traducirEstado = (estado) => {
   };
 
   return estados[estado] || estado;
-};
+}
 
-const estadoParaAPI = (estado) => {
+
+// Convertir estados de asistencia
+
+function adaptarAsistencia(estado) {
+  const estados = {
+    pending: "Pendiente",
+    attended: "Asistió",
+    absent: "No asistió"
+  };
+
+  return estados[estado] || "Pendiente";
+}
+
+
+// Convertir estados de la interfaz a la API
+
+function estadoParaAPI(estado) {
   const estados = {
     Pendiente: "pending",
     Aceptada: "accepted",
@@ -31,137 +69,207 @@ const estadoParaAPI = (estado) => {
   };
 
   return estados[estado] || estado;
-};
-
-async function peticionAPI(ruta, opciones = {}) {
-  if (!API_URL) {
-    throw new Error("No está configurada la variable VITE_API_URL.");
-  }
-
-  const respuesta = await fetch(`${API_URL}${ruta}`, {
-    ...opciones,
-    headers: {
-      "Content-Type": "application/json",
-      ...opciones.headers
-    }
-  });
-
-  const datos = await respuesta.json().catch(() => null);
-
-  if (!respuesta.ok) {
-    throw new Error(
-      datos?.detail || "No se ha podido completar la operación."
-    );
-  }
-
-  return datos;
 }
 
-function adaptarActividad(datos) {
-  const actividadAnterior = actividadesIniciales.find(
-    (actividad) => actividad.id === datos.id
-  );
 
+// Convertir asistencia de la interfaz a la API
+
+function asistenciaParaAPI(asistencia) {
+  const estados = {
+    Pendiente: "pending",
+    Asistió: "attended",
+    "No asistió": "absent"
+  };
+
+  return estados[asistencia] || asistencia;
+}
+
+
+// Adaptar actividades de la base de datos
+
+function adaptarActividad(actividad) {
   return {
-    ...actividadAnterior,
-    id: datos.id,
-    nombre: datos.title,
-    categoria: actividadAnterior?.categoria || "",
-    fecha: datos.date,
-    hora: datos.start_time,
-    lugar: datos.location,
-    modalidad: actividadAnterior?.modalidad || "",
-    descripcion: datos.description,
-    plazasTotales: Number(datos.plazas_totales ?? datos.spots ?? 0),
-    plazasOcupadas: Number(datos.plazas_ocupadas ?? 0),
-    plazasDisponibles: Number(datos.plazas_disponibles ?? 0),
-    imagen: actividadAnterior?.imagen || ""
+    id: actividad.id,
+
+    nombre: actividad.title,
+    titulo: actividad.title,
+
+    categoria: actividad.category,
+    modalidad: actividad.modality,
+
+    fecha: actividad.date
+      ? String(actividad.date).split("T")[0]
+      : "",
+
+    hora: actividad.start_time
+      ? String(actividad.start_time).slice(0, 5)
+      : "",
+
+    lugar: actividad.location,
+    descripcion: actividad.description,
+
+    plazasTotales: Number(
+      actividad.plazas_totales ?? actividad.spots ?? 0
+    ),
+
+    plazasOcupadas: Number(
+      actividad.plazas_ocupadas ?? 0
+    ),
+
+    plazasDisponibles: Number(
+      actividad.plazas_disponibles ?? 0
+    ),
+
+    imagen: actividad.image || ""
   };
 }
 
-function adaptarSolicitud(datos) {
+
+// Adaptar solicitudes de la base de datos
+
+function adaptarSolicitud(solicitud) {
   return {
-    id: datos.id,
-    voluntarioId: datos.volunteer_id,
-    actividadId: datos.activity_id,
-    estado: traducirEstado(datos.status),
+    id: solicitud.id,
 
-    nombre: datos.name,
-    email: datos.email,
-    telefono: datos.phone,
-    empresa: datos.empresa,
-    disponibilidad: datos.disponibilidad,
-    privacidad: datos.privacidad,
+    voluntarioId: solicitud.volunteer_id,
+    actividadId: solicitud.activity_id,
 
-    actividadNombre: datos.activity_title,
-    actividadFecha: datos.activity_date,
-    actividadHora: datos.activity_start_time,
-    actividadLugar: datos.activity_location,
+    nombre: solicitud.name,
+    email: solicitud.email,
+    telefono: solicitud.phone || "",
 
-    asistencia: datos.attended ? "Asistió" : "Pendiente",
-    horas: Number(datos.hours || 0)
+    empresa: solicitud.empresa || "",
+    disponibilidad: solicitud.disponibilidad || "",
+    privacidad: solicitud.privacidad,
+
+    estado: adaptarEstadoSolicitud(solicitud.status),
+
+    asistencia: adaptarAsistencia(
+      solicitud.attendance_status
+    ),
+
+    asistio: Boolean(solicitud.attended),
+
+    horas: Number(solicitud.hours || 0),
+
+    actividadNombre: solicitud.activity_title || "",
+    actividadFecha: solicitud.activity_date || "",
+    actividadHora: solicitud.activity_start_time || "",
+    actividadLugar: solicitud.activity_location || ""
   };
 }
 
-function adaptarVoluntario(datos) {
+
+// Adaptar voluntarios de la base de datos
+
+function adaptarVoluntario(voluntario) {
   return {
-    id: datos.id,
-    nombre: datos.name,
-    email: datos.email,
-    telefono: datos.phone,
-    empresa: datos.empresa,
-    disponibilidad: datos.disponibilidad,
-    estado: datos.status
+    id: voluntario.id,
+
+    nombre: voluntario.name,
+    email: voluntario.email,
+    telefono: voluntario.phone || "",
+
+    empresa: voluntario.empresa || "",
+    disponibilidad: voluntario.disponibilidad || "",
+
+    privacidad: voluntario.privacidad,
+    estado: adaptarEstadoSolicitud(voluntario.status)
   };
 }
+
+
+// ==========================================
+// PROVIDER
+// ==========================================
 
 export function VoluntariadoProvider({ children }) {
+
   const [solicitudes, setSolicitudes] = useState([]);
   const [actividadesBase, setActividadesBase] = useState([]);
-  const [voluntariosAPI, setVoluntariosAPI] = useState([]);
+  const [voluntarios, setVoluntarios] = useState([]);
 
   const [cargando, setCargando] = useState(true);
-  const [errorCarga, setErrorCarga] = useState("");
+  const [errorCarga, setErrorCarga] = useState(null);
 
+
+  // ==========================================
   // CARGAR DATOS DESDE RENDER
+  // ==========================================
 
   const cargarDatos = useCallback(async () => {
-    try {
-      setErrorCarga("");
 
-      const [actividadesDatos, solicitudesDatos, voluntariosDatos] =
+    setCargando(true);
+    setErrorCarga(null);
+
+    try {
+      const [respuestaActividades, respuestaVoluntarios, respuestaSolicitudes] =
         await Promise.all([
-          peticionAPI("/activities"),
-          peticionAPI("/admin/requests"),
-          peticionAPI("/volunteers")
+          fetch(`${API_URL}/activities`),
+          fetch(`${API_URL}/volunteers`),
+          fetch(`${API_URL}/admin/requests`)
         ]);
 
+      if (!respuestaActividades.ok) {
+        throw new Error(await obtenerError(respuestaActividades));
+      }
+
+      if (!respuestaVoluntarios.ok) {
+        throw new Error(await obtenerError(respuestaVoluntarios));
+      }
+
+      if (!respuestaSolicitudes.ok) {
+        throw new Error(await obtenerError(respuestaSolicitudes));
+      }
+
+      const datosActividades = await respuestaActividades.json();
+      const datosVoluntarios = await respuestaVoluntarios.json();
+      const datosSolicitudes = await respuestaSolicitudes.json();
+
       setActividadesBase(
-        actividadesDatos.map(adaptarActividad)
+        datosActividades.map(adaptarActividad)
+      );
+
+      setVoluntarios(
+        datosVoluntarios.map(adaptarVoluntario)
       );
 
       setSolicitudes(
-        solicitudesDatos.map(adaptarSolicitud)
+        datosSolicitudes.map(adaptarSolicitud)
       );
 
-      setVoluntariosAPI(
-        voluntariosDatos.map(adaptarVoluntario)
-      );
     } catch (error) {
       console.error("Error cargando los datos:", error);
-      setErrorCarga(error.message);
+
+      setErrorCarga(
+        error.message || "No se pudieron cargar los datos."
+      );
+
     } finally {
       setCargando(false);
     }
+
   }, []);
+
+
+  // Cargar los datos al iniciar la aplicación
 
   useEffect(() => {
     cargarDatos();
   }, [cargarDatos]);
 
+
+  // ==========================================
+  // ACTIVIDADES
+  // ==========================================
+
+  const actividades = actividadesBase;
+
+
   // CREAR ACTIVIDAD
 
   const crearActividad = async (datos) => {
+
     const plazasTotales = Number(datos.plazasTotales);
 
     if (!Number.isInteger(plazasTotales) || plazasTotales < 1) {
@@ -171,18 +279,30 @@ export function VoluntariadoProvider({ children }) {
       };
     }
 
+    const nuevaActividad = {
+      title: datos.nombre,
+      description: datos.descripcion,
+      date: datos.fecha,
+      start_time: datos.hora,
+      location: datos.lugar,
+      spots: plazasTotales,
+      category: datos.categoria,
+      modality: datos.modalidad,
+      image: datos.imagen
+    };
+
     try {
-      await peticionAPI("/activities", {
+      const response = await fetch(`${API_URL}/activities`, {
         method: "POST",
-        body: JSON.stringify({
-          title: datos.nombre,
-          description: datos.descripcion,
-          date: datos.fecha,
-          start_time: datos.hora,
-          location: datos.lugar,
-          spots: plazasTotales
-        })
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify(nuevaActividad)
       });
+
+      if (!response.ok) {
+        throw new Error(await obtenerError(response));
+      }
 
       await cargarDatos();
 
@@ -190,7 +310,10 @@ export function VoluntariadoProvider({ children }) {
         ok: true,
         mensaje: "Actividad creada correctamente."
       };
+
     } catch (error) {
+      console.error("Error creando actividad:", error);
+
       return {
         ok: false,
         mensaje: error.message
@@ -198,11 +321,13 @@ export function VoluntariadoProvider({ children }) {
     }
   };
 
+
   // EDITAR ACTIVIDAD
 
   const editarActividad = async (id, datos) => {
-    const actividad = actividadesBase.find(
-      (item) => item.id === id
+
+    const actividad = actividades.find(
+      (item) => String(item.id) === String(id)
     );
 
     if (!actividad) {
@@ -224,23 +349,37 @@ export function VoluntariadoProvider({ children }) {
     if (plazasTotales < actividad.plazasOcupadas) {
       return {
         ok: false,
-        mensaje:
-          "Las plazas totales no pueden ser inferiores a las plazas ocupadas."
+        mensaje: "Las plazas totales no pueden ser inferiores a las plazas ocupadas."
       };
     }
 
+    const actividadActualizada = {
+      title: datos.nombre,
+      description: datos.descripcion,
+      date: datos.fecha,
+      start_time: datos.hora,
+      location: datos.lugar,
+      spots: plazasTotales,
+      category: datos.categoria,
+      modality: datos.modalidad,
+      image: datos.imagen
+    };
+
     try {
-      await peticionAPI(`/activities/${id}`, {
-        method: "PUT",
-        body: JSON.stringify({
-          title: datos.nombre,
-          description: datos.descripcion,
-          date: datos.fecha,
-          start_time: datos.hora,
-          location: datos.lugar,
-          spots: plazasTotales
-        })
-      });
+      const response = await fetch(
+        `${API_URL}/activities/${id}`,
+        {
+          method: "PUT",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify(actividadActualizada)
+        }
+      );
+
+      if (!response.ok) {
+        throw new Error(await obtenerError(response));
+      }
 
       await cargarDatos();
 
@@ -248,7 +387,10 @@ export function VoluntariadoProvider({ children }) {
         ok: true,
         mensaje: "Actividad actualizada correctamente."
       };
+
     } catch (error) {
+      console.error("Error editando actividad:", error);
+
       return {
         ok: false,
         mensaje: error.message
@@ -256,13 +398,22 @@ export function VoluntariadoProvider({ children }) {
     }
   };
 
+
   // ELIMINAR ACTIVIDAD
 
   const eliminarActividad = async (id) => {
+
     try {
-      await peticionAPI(`/activities/${id}`, {
-        method: "DELETE"
-      });
+      const response = await fetch(
+        `${API_URL}/activities/${id}`,
+        {
+          method: "DELETE"
+        }
+      );
+
+      if (!response.ok) {
+        throw new Error(await obtenerError(response));
+      }
 
       await cargarDatos();
 
@@ -270,7 +421,10 @@ export function VoluntariadoProvider({ children }) {
         ok: true,
         mensaje: "Actividad eliminada correctamente."
       };
+
     } catch (error) {
+      console.error("Error eliminando actividad:", error);
+
       return {
         ok: false,
         mensaje: error.message
@@ -278,24 +432,50 @@ export function VoluntariadoProvider({ children }) {
     }
   };
 
-  // ACEPTAR O DENEGAR UNA SOLICITUD
+
+  // ==========================================
+  // SOLICITUDES
+  // ==========================================
 
   const actualizarEstadoSolicitud = async (id, nuevoEstado) => {
+
+    const estado = estadoParaAPI(nuevoEstado);
+
+    if (!["pending", "accepted", "denied"].includes(estado)) {
+      return {
+        ok: false,
+        mensaje: "El estado indicado no es válido."
+      };
+    }
+
     try {
-      await peticionAPI(`/enrollments/${id}/status`, {
-        method: "PATCH",
-        body: JSON.stringify({
-          status: estadoParaAPI(nuevoEstado)
-        })
-      });
+      const response = await fetch(
+        `${API_URL}/enrollments/${id}/status`,
+        {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            status: estado
+          })
+        }
+      );
+
+      if (!response.ok) {
+        throw new Error(await obtenerError(response));
+      }
 
       await cargarDatos();
 
       return {
         ok: true,
-        mensaje: `Solicitud ${nuevoEstado.toLowerCase()} correctamente.`
+        mensaje: "Estado de la solicitud actualizado correctamente."
       };
+
     } catch (error) {
+      console.error("Error actualizando solicitud:", error);
+
       return {
         ok: false,
         mensaje: error.message
@@ -303,16 +483,39 @@ export function VoluntariadoProvider({ children }) {
     }
   };
 
-  // ACTUALIZAR ASISTENCIA
 
-  const actualizarAsistencia = async (id, asistencia) => {
+  // ==========================================
+  // ASISTENCIA
+  // ==========================================
+
+  const actualizarAsistencia = async (id, nuevaAsistencia) => {
+
+    const asistencia = asistenciaParaAPI(nuevaAsistencia);
+
+    if (!["pending", "attended", "absent"].includes(asistencia)) {
+      return {
+        ok: false,
+        mensaje: "El estado de asistencia no es válido."
+      };
+    }
+
     try {
-      await peticionAPI(`/enrollments/${id}/attendance`, {
-        method: "PATCH",
-        body: JSON.stringify({
-          attended: asistencia === "Asistió" || asistencia === true
-        })
-      });
+      const response = await fetch(
+        `${API_URL}/enrollments/${id}/attendance`,
+        {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            attendance_status: asistencia
+          })
+        }
+      );
+
+      if (!response.ok) {
+        throw new Error(await obtenerError(response));
+      }
 
       await cargarDatos();
 
@@ -320,7 +523,10 @@ export function VoluntariadoProvider({ children }) {
         ok: true,
         mensaje: "Asistencia actualizada correctamente."
       };
+
     } catch (error) {
+      console.error("Error actualizando asistencia:", error);
+
       return {
         ok: false,
         mensaje: error.message
@@ -328,34 +534,10 @@ export function VoluntariadoProvider({ children }) {
     }
   };
 
-  // VOLUNTARIOS CON AL MENOS UNA SOLICITUD ACEPTADA
 
-  const voluntariosAceptados = Array.from(
-    new Map(
-      solicitudes
-        .filter((solicitud) => solicitud.estado === "Aceptada")
-        .map((solicitud) => {
-          const voluntarioAPI = voluntariosAPI.find(
-            (voluntario) =>
-              voluntario.id === solicitud.voluntarioId
-          );
-
-          return [
-            solicitud.email.trim().toLowerCase(),
-            {
-              nombre: solicitud.nombre,
-              email: solicitud.email,
-              telefono: solicitud.telefono,
-              empresa: solicitud.empresa,
-              disponibilidad: solicitud.disponibilidad,
-              ...(voluntarioAPI || {})
-            }
-          ];
-        })
-    ).values()
-  );
-
+  // ==========================================
   // RESUMEN DEL DASHBOARD
+  // ==========================================
 
   const resumen = {
     pendientes: solicitudes.filter(
@@ -387,13 +569,19 @@ export function VoluntariadoProvider({ children }) {
     )
   };
 
+
+  // ==========================================
+  // CONTEXTO
+  // ==========================================
+
   return (
     <VoluntariadoContext.Provider
       value={{
         solicitudes,
         setSolicitudes,
-        actividades: actividadesBase,
-        voluntarios: voluntariosAceptados,
+
+        actividades,
+        voluntarios,
         resumen,
 
         cargando,
@@ -412,6 +600,11 @@ export function VoluntariadoProvider({ children }) {
     </VoluntariadoContext.Provider>
   );
 }
+
+
+// ==========================================
+// HOOK
+// ==========================================
 
 export function useVoluntariado() {
   const contexto = useContext(VoluntariadoContext);
