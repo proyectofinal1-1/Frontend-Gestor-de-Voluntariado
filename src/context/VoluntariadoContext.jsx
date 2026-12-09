@@ -265,7 +265,9 @@ export function VoluntariadoProvider({ children }) {
 
   const actividades = actividadesBase;
 
-
+  const voluntariosAceptados = voluntarios.filter(
+    (voluntario) => voluntario.estado === "Aceptada"
+);
   // CREAR ACTIVIDAD
 
   const crearActividad = async (datos) => {
