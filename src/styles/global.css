@@ -573,8 +573,12 @@ footer nav {
     color: var(--white);
 }
 
-.public-footer a:hover {
+.public-footer nav a:hover {
+    color: #FFFFFF;
     text-decoration: underline;
+    text-decoration-color: #FFFFFF;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 5px;
 }
 
 .public-footer .legal {
@@ -1026,4 +1030,5 @@ textarea:focus-visible {
         width: 32px;
         height: 32px;
     }
+
 }
