@@ -48,7 +48,7 @@ export default function Activities() {
   const actividadesFiltradas = activities.filter((activity) => {
 
     const coincideBusqueda = normalizar(
-      `${activity.nombre} ${activity.descripcion} ${activity.categoria}`
+      activity.nombre
     ).includes(normalizar(busqueda));
 
     const coincideCategoria =
