@@ -9,7 +9,8 @@ import {
   Clock,
   CircleCheck,
   CircleX,
-  ClipboardList
+  ClipboardList,
+  LoaderCircle
 } from "lucide-react";
 
 import { useVoluntariado } from "../../context/VoluntariadoContext";
@@ -30,7 +31,7 @@ const coloresEstados = {
   Denegada: "bg-[#FEECEC] text-[#991B1B]"
 };
 
-// ESTILOS REUTILIZABLES DE TAILWIND
+// ESTILOS REUTILIZABLES
 
 const estiloEstado = `
   inline-block rounded-full px-3 py-[5px]
@@ -44,6 +45,7 @@ const estiloAccion = `
   rounded-[7px] cursor-pointer
   transition-colors duration-200
   hover:border-current
+  disabled:opacity-50 disabled:cursor-not-allowed
 `;
 
 const estiloOverlay = `
@@ -67,6 +69,7 @@ const estiloBotonModal = `
   font-poppins text-[13px] font-medium
   cursor-pointer transition-all
   hover:brightness-[0.92]
+  disabled:opacity-50 disabled:cursor-not-allowed
   max-[700px]:flex-1
   max-[700px]:p-2.5
 `;
@@ -75,7 +78,7 @@ const estiloAceptar = "bg-[#15803D] text-white";
 const estiloDenegar = "bg-[#B91C1C] text-white";
 const estiloCancelar = "bg-[#F0F0F0] text-negro";
 
-// NORMALIZAR TEXTO PARA EL BUSCADOR
+// NORMALIZAR TEXTO
 
 const normalizar = (texto) =>
   String(texto ?? "")
@@ -84,27 +87,49 @@ const normalizar = (texto) =>
     .toLowerCase()
     .trim();
 
+// FORMATEAR FECHA
+
+const formatearFecha = (fecha) => {
+  if (!fecha) return "No disponible";
+
+  const fechaLimpia = String(fecha).split("T")[0];
+
+  const partes = fechaLimpia.split("-");
+
+  if (partes.length !== 3) return "No disponible";
+
+  const [anio, mes, dia] = partes;
+
+  return `${dia}/${mes}/${anio}`;
+};
+
 export default function Solicitudes() {
 
   const {
     solicitudes,
-    setSolicitudes,
-    actividades
+    actividades,
+    actualizarEstadoSolicitud,
+    cargando,
+    errorCarga
   } = useVoluntariado();
 
   const [busqueda, setBusqueda] = useState("");
   const [filtro, setFiltro] = useState("Todas");
+
   const [detalle, setDetalle] = useState(null);
   const [confirmacion, setConfirmacion] = useState(null);
+
   const [mensaje, setMensaje] = useState("");
   const [error, setError] = useState("");
+
+  const [procesando, setProcesando] = useState(false);
 
   // BUSCAR ACTIVIDAD POR ID
 
   const obtenerActividad = (id) =>
     actividades.find((actividad) => actividad.id === id);
 
-  // CALCULAR PLAZAS DISPONIBLES
+  // OBTENER PLAZAS DISPONIBLES
 
   const obtenerPlazas = (id) => {
 
@@ -114,8 +139,7 @@ export default function Solicitudes() {
 
     return Math.max(
       0,
-      actividad.plazasTotales -
-      actividad.plazasOcupadas
+      actividad.plazasTotales - actividad.plazasOcupadas
     );
   };
 
@@ -148,12 +172,12 @@ export default function Solicitudes() {
         solicitud.actividadId
       );
 
-      const texto = normalizar(
-        `${solicitud.nombre}
-         ${solicitud.email}
-         ${solicitud.empresa}
-         ${actividad?.nombre ?? ""}`
-      );
+      const texto = normalizar(`
+        ${solicitud.nombre}
+        ${solicitud.email}
+        ${solicitud.empresa}
+        ${actividad?.nombre ?? solicitud.actividadNombre ?? ""}
+      `);
 
       const coincideBusqueda = texto.includes(
         normalizar(busqueda)
@@ -167,79 +191,68 @@ export default function Solicitudes() {
     }
   );
 
-  // ACEPTAR O DENEGAR SOLICITUD
+  // ACEPTAR O DENEGAR SOLICITUD EN SUPABASE
 
-  const cambiarEstado = (id, nuevoEstado) => {
+  const cambiarEstado = async (id, nuevoEstado) => {
+
+    if (procesando) return;
 
     setMensaje("");
     setError("");
+    setProcesando(true);
 
-    const solicitud = solicitudes.find(
-      (item) => item.id === id
-    );
+    try {
 
-    if (!solicitud || solicitud.estado !== "Pendiente") {
-      setConfirmacion(null);
-      return;
-    }
-
-    if (nuevoEstado === "Aceptada") {
-
-      const duplicada = solicitudes.some(
-        (item) =>
-          item.id !== id &&
-          normalizar(item.email) ===
-            normalizar(solicitud.email) &&
-          item.actividadId === solicitud.actividadId &&
-          item.estado === "Aceptada"
+      const resultado = await actualizarEstadoSolicitud(
+        id,
+        nuevoEstado
       );
 
-      if (duplicada) {
-
-        setError(
-          "Este voluntario ya está inscrito en la actividad."
-        );
-
-        setConfirmacion(null);
+      if (!resultado.ok) {
+        setError(resultado.mensaje);
         return;
       }
 
-      if (obtenerPlazas(solicitud.actividadId) <= 0) {
+      setMensaje(resultado.mensaje);
 
-        setError(
-          "No quedan plazas disponibles para esta actividad."
-        );
+      setConfirmacion(null);
+      setDetalle(null);
 
-        setConfirmacion(null);
-        return;
-      }
+    } catch (error) {
+
+      setError(
+        error.message || "No se pudo actualizar la solicitud."
+      );
+
+    } finally {
+
+      setProcesando(false);
+
     }
-
-    setSolicitudes((anteriores) =>
-      anteriores.map((item) =>
-        item.id === id
-          ? { ...item, estado: nuevoEstado }
-          : item
-      )
-    );
-
-    setMensaje(
-      `Solicitud ${nuevoEstado.toLowerCase()} correctamente.`
-    );
-
-    setConfirmacion(null);
-    setDetalle(null);
   };
 
-  // FORMATEAR FECHA
-
-  const formatearFecha = (fecha) =>
-    new Date(`${fecha}T00:00:00`)
-      .toLocaleDateString("es-ES");
+  // SOLICITUD SELECCIONADA
 
   const solicitudDetalle = solicitudes.find(
     (item) => item.id === detalle
   );
+
+  // CARGANDO DATOS
+
+  if (cargando) {
+    return (
+      <section className="w-full max-w-[1500px] mx-auto flex flex-col items-center justify-center py-20 gap-4">
+        <LoaderCircle
+          size={35}
+          className="animate-spin text-corporativo"
+        />
+
+        <p className="text-sm text-[#666666]">
+          Cargando solicitudes...
+        </p>
+      </section>
+    );
+  }
 
   return (
 
@@ -259,9 +272,18 @@ export default function Solicitudes() {
 
       </div>
 
-      <p className="text-xs text-[#666666] mb-5!">
-        Vista de demostración · Datos provisionales
-      </p>
+      {/* ERROR DE CARGA */}
+
+      {errorCarga && (
+
+        <p
+          className="p-3.5 rounded-lg mb-5! text-[13px] bg-[#FEECEC] text-[#991B1B]"
+          role="alert"
+        >
+          No se han podido cargar los datos: {errorCarga}
+        </p>
+
+      )}
 
       {/* CONTADORES */}
 
@@ -334,6 +356,7 @@ export default function Solicitudes() {
             </button>
 
           );
+
         })}
 
       </div>
@@ -542,14 +565,14 @@ export default function Solicitudes() {
 
                     </td>
 
-                    <td>{solicitud.empresa}</td>
+                    <td>{solicitud.empresa || "No disponible"}</td>
 
                     <td>
-                      {actividad?.nombre ?? "No disponible"}
+                      {actividad?.nombre ?? solicitud.actividadNombre ?? "No disponible"}
                     </td>
 
                     <td>
-                      {formatearFecha(solicitud.fecha)}
+                      {formatearFecha(solicitud.actividadFecha)}
                     </td>
 
                     <td>
@@ -591,6 +614,7 @@ export default function Solicitudes() {
 
                             <button
                               type="button"
+                              disabled={procesando}
                               className={`
                                 ${estiloAccion}
                                 bg-[#E7F5EB] text-[#15803D]
@@ -609,6 +633,7 @@ export default function Solicitudes() {
 
                             <button
                               type="button"
+                              disabled={procesando}
                               className={`
                                 ${estiloAccion}
                                 bg-[#FEECEC] text-[#B91C1C]
@@ -636,6 +661,7 @@ export default function Solicitudes() {
                   </tr>
 
                 );
+
               })}
 
             </tbody>
@@ -761,9 +787,16 @@ export default function Solicitudes() {
                 ["Teléfono", solicitudDetalle.telefono],
                 ["Empresa", solicitudDetalle.empresa],
                 ["Disponibilidad", solicitudDetalle.disponibilidad],
-                ["Fecha de solicitud", formatearFecha(solicitudDetalle.fecha)],
-                ["Actividad", obtenerActividad(solicitudDetalle.actividadId)?.nombre],
-                ["Plazas disponibles", obtenerPlazas(solicitudDetalle.actividadId)]
+                ["Fecha de actividad", formatearFecha(solicitudDetalle.actividadFecha)],
+                [
+                  "Actividad",
+                  obtenerActividad(solicitudDetalle.actividadId)?.nombre ||
+                    solicitudDetalle.actividadNombre
+                ],
+                [
+                  "Plazas disponibles",
+                  obtenerPlazas(solicitudDetalle.actividadId)
+                ]
               ].map(([titulo, valor]) => (
 
                 <div
@@ -796,6 +829,7 @@ export default function Solicitudes() {
 
                 <button
                   type="button"
+                  disabled={procesando}
                   className={`${estiloBotonModal} ${estiloDenegar}`}
                   onClick={() =>
                     setConfirmacion({
@@ -810,6 +844,7 @@ export default function Solicitudes() {
 
                 <button
                   type="button"
+                  disabled={procesando}
                   className={`${estiloBotonModal} ${estiloAceptar}`}
                   onClick={() =>
                     setConfirmacion({
@@ -838,7 +873,7 @@ export default function Solicitudes() {
 
         <div
           className={estiloOverlay}
-          onClick={() => setConfirmacion(null)}
+          onClick={() => !procesando && setConfirmacion(null)}
         >
 
           <div
@@ -863,8 +898,8 @@ export default function Solicitudes() {
             <p className="text-sm text-[#666666] leading-[1.7]">
 
               {confirmacion.estado === "Aceptada"
-                ? "Se aprobará la participación del voluntario y se asignará una plaza en la actividad."
-                : "La solicitud será denegada y no se asignará ninguna plaza."}
+                ? "Se aprobará la participación del voluntario. Su plaza ya está reservada desde que presentó la solicitud."
+                : "La solicitud se conservará en la base de datos, pero dejará de ocupar una plaza."}
 
             </p>
 
@@ -872,6 +907,7 @@ export default function Solicitudes() {
 
               <button
                 type="button"
+                disabled={procesando}
                 className={`${estiloBotonModal} ${estiloCancelar}`}
                 onClick={() => setConfirmacion(null)}
               >
@@ -880,6 +916,7 @@ export default function Solicitudes() {
 
               <button
                 type="button"
+                disabled={procesando}
                 className={`
                   ${estiloBotonModal}
                   ${
@@ -895,7 +932,16 @@ export default function Solicitudes() {
                   )
                 }
               >
-                Confirmar
+
+                {procesando ? (
+                  <>
+                    <LoaderCircle size={16} className="animate-spin" />
+                    Procesando...
+                  </>
+                ) : (
+                  "Confirmar"
+                )}
+
               </button>
 
             </div>
