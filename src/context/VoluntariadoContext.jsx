@@ -25,7 +25,6 @@ const API_URL = (
 async function obtenerError(response) {
   try {
     const data = await response.json();
-
     return data.detail || data.mensaje || "Ha ocurrido un error.";
   } catch {
     return "No se ha podido completar la operación.";
@@ -161,6 +160,7 @@ function adaptarSolicitud(solicitud) {
 
 
 // Adaptar voluntarios de la base de datos
+// Ya no utilizamos volunteers.status.
 
 function adaptarVoluntario(voluntario) {
   return {
@@ -173,8 +173,7 @@ function adaptarVoluntario(voluntario) {
     empresa: voluntario.empresa || "",
     disponibilidad: voluntario.disponibilidad || "",
 
-    privacidad: voluntario.privacidad,
-    estado: adaptarEstadoSolicitud(voluntario.status)
+    privacidad: voluntario.privacidad
   };
 }
 
@@ -203,12 +202,15 @@ export function VoluntariadoProvider({ children }) {
     setErrorCarga(null);
 
     try {
-      const [respuestaActividades, respuestaVoluntarios, respuestaSolicitudes] =
-        await Promise.all([
-          fetch(`${API_URL}/activities`),
-          fetch(`${API_URL}/volunteers`),
-          fetch(`${API_URL}/admin/requests`)
-        ]);
+      const [
+        respuestaActividades,
+        respuestaVoluntarios,
+        respuestaSolicitudes
+      ] = await Promise.all([
+        fetch(`${API_URL}/activities`),
+        fetch(`${API_URL}/volunteers`),
+        fetch(`${API_URL}/admin/requests`)
+      ]);
 
       if (!respuestaActividades.ok) {
         throw new Error(await obtenerError(respuestaActividades));
@@ -260,15 +262,39 @@ export function VoluntariadoProvider({ children }) {
 
 
   // ==========================================
-  // ACTIVIDADES
+  // ACTIVIDADES Y VOLUNTARIOS
   // ==========================================
 
   const actividades = actividadesBase;
 
-  const voluntariosAceptados = voluntarios.filter(
-    (voluntario) => voluntario.estado === "Aceptada"
+
+  // Obtener voluntarios que tienen al menos
+  // una solicitud aceptada.
+  // Evitar duplicados por correo electrónico.
+
+  const voluntariosAceptados = Array.from(
+    new Map(
+      solicitudes
+        .filter((solicitud) => solicitud.estado === "Aceptada")
+        .map((solicitud) => [
+          String(solicitud.email).trim().toLowerCase(),
+          {
+            id: solicitud.voluntarioId,
+            nombre: solicitud.nombre,
+            email: solicitud.email,
+            telefono: solicitud.telefono,
+            empresa: solicitud.empresa,
+            disponibilidad: solicitud.disponibilidad,
+            privacidad: solicitud.privacidad
+          }
+        ])
+    ).values()
   );
+
+
+  // ==========================================
   // CREAR ACTIVIDAD
+  // ==========================================
 
   const crearActividad = async (datos) => {
 
@@ -324,7 +350,9 @@ export function VoluntariadoProvider({ children }) {
   };
 
 
+  // ==========================================
   // EDITAR ACTIVIDAD
+  // ==========================================
 
   const editarActividad = async (id, datos) => {
 
@@ -401,7 +429,9 @@ export function VoluntariadoProvider({ children }) {
   };
 
 
+  // ==========================================
   // ELIMINAR ACTIVIDAD
+  // ==========================================
 
   const eliminarActividad = async (id) => {
 
@@ -605,18 +635,18 @@ export function VoluntariadoProvider({ children }) {
 }
 
 
-      // ==========================================
-      // HOOK
-      // ==========================================
+// ==========================================
+// HOOK
+// ==========================================
 
-      export function useVoluntariado() {
+export function useVoluntariado() {
   const contexto = useContext(VoluntariadoContext);
 
-      if (!contexto) {
+  if (!contexto) {
     throw new Error(
       "useVoluntariado debe utilizarse dentro de VoluntariadoProvider"
-      );
+    );
   }
 
-      return contexto;
+  return contexto;
 }
