@@ -267,7 +267,7 @@ export function VoluntariadoProvider({ children }) {
 
   const voluntariosAceptados = voluntarios.filter(
     (voluntario) => voluntario.estado === "Aceptada"
-);
+  );
   // CREAR ACTIVIDAD
 
   const crearActividad = async (datos) => {
@@ -584,6 +584,7 @@ export function VoluntariadoProvider({ children }) {
 
         actividades,
         voluntarios,
+        voluntariosAceptados,
         resumen,
 
         cargando,
@@ -604,18 +605,18 @@ export function VoluntariadoProvider({ children }) {
 }
 
 
-// ==========================================
-// HOOK
-// ==========================================
+      // ==========================================
+      // HOOK
+      // ==========================================
 
-export function useVoluntariado() {
+      export function useVoluntariado() {
   const contexto = useContext(VoluntariadoContext);
 
-  if (!contexto) {
+      if (!contexto) {
     throw new Error(
       "useVoluntariado debe utilizarse dentro de VoluntariadoProvider"
-    );
+      );
   }
 
-  return contexto;
+      return contexto;
 }
