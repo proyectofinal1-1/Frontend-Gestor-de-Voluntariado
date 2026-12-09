@@ -33,61 +33,121 @@ const coloresEstados = {
 export default function Dashboard() {
 
     const {
-        solicitudes,
-        actividades: activities,
-        resumen
+        solicitudes = [],
+        actividades = [],
+        resumen = {},
+        cargando = false,
+        errorCarga = null
     } = useVoluntariado();
 
-    const plazasDisponibles = resumen.plazasDisponibles;
+    // VALORES POR DEFECTO
+
+    const estadisticasResumen = {
+        pendientes: 0,
+        aceptadas: 0,
+        denegadas: 0,
+        voluntarios: 0,
+        plazasDisponibles: 0,
+        ...resumen
+    };
+
+    // ÚLTIMAS SOLICITUDES
 
     const ultimasSolicitudes = [...solicitudes]
-        .sort((a, b) => b.fecha.localeCompare(a.fecha))
+        .sort((a, b) => {
+            const fechaA = new Date(a.fecha || 0).getTime();
+            const fechaB = new Date(b.fecha || 0).getTime();
+
+            return fechaB - fechaA;
+        })
         .slice(0, 5);
+
+    // ESTADÍSTICAS
 
     const estadisticas = [
         {
             titulo: "Solicitudes pendientes",
-            cantidad: resumen.pendientes,
+            cantidad: estadisticasResumen.pendientes,
             icono: Clock,
             color: "pendiente",
             ruta: "/admin/solicitudes"
         },
         {
             titulo: "Solicitudes aceptadas",
-            cantidad: resumen.aceptadas,
+            cantidad: estadisticasResumen.aceptadas,
             icono: CircleCheck,
             color: "aceptada",
             ruta: "/admin/solicitudes"
         },
         {
             titulo: "Solicitudes denegadas",
-            cantidad: resumen.denegadas,
+            cantidad: estadisticasResumen.denegadas,
             icono: CircleX,
             color: "denegada",
             ruta: "/admin/solicitudes"
         },
         {
             titulo: "Voluntarios registrados",
-            cantidad: resumen.voluntarios,
+            cantidad: estadisticasResumen.voluntarios,
             icono: Users,
             color: "corporativo",
             ruta: "/admin/voluntarios"
         },
         {
             titulo: "Actividades registradas",
-            cantidad: activities.length,
+            cantidad: actividades.length,
             icono: CalendarDays,
             color: "corporativo",
             ruta: "/admin/actividades"
         },
         {
             titulo: "Plazas disponibles",
-            cantidad: plazasDisponibles,
+            cantidad: estadisticasResumen.plazasDisponibles,
             icono: Armchair,
             color: "corporativo",
             ruta: "/admin/actividades"
         }
     ];
+
+    // CARGANDO DATOS
+
+    if (cargando) {
+        return (
+            <section className="w-full max-w-[1500px] mx-auto">
+                <h1 className="text-[28px]! font-bold! mb-2!">
+                    Resumen del voluntariado
+                </h1>
+
+                <p className="text-sm text-[#666666]">
+                    Cargando los datos del voluntariado...
+                </p>
+            </section>
+        );
+    }
+
+    // ERROR DE CARGA
+
+    if (errorCarga) {
+        return (
+            <section className="w-full max-w-[1500px] mx-auto">
+                <h1 className="text-[28px]! font-bold! mb-2!">
+                    Resumen del voluntariado
+                </h1>
+
+                <div className="bg-[#FEECEC] border border-[#FECACA] rounded-xl p-5">
+                    <p className="text-sm text-[#B91C1C]">
+                        No se han podido cargar los datos del Dashboard.
+                    </p>
+
+                    <p className="text-xs text-[#666666]">
+                        {typeof errorCarga === "string"
+                            ? errorCarga
+                            : "Comprueba la conexión con la API."}
+                    </p>
+                </div>
+            </section>
+        );
+    }
 
     return (
 
@@ -107,10 +167,6 @@ export default function Dashboard() {
                 </p>
 
             </div>
-
-            <p className="text-xs text-[#666666] mb-5!">
-                Vista de demostración · Datos provisionales
-            </p>
 
             {/* ESTADÍSTICAS */}
 
@@ -167,12 +223,10 @@ export default function Dashboard() {
 
                             </div>
 
-                            <strong
-                                className="
-                                    text-[32px] font-bold leading-[1.2]
-                                    max-[600px]:text-[26px]
-                                "
-                            >
+                            <strong className="
+                                text-[32px] font-bold leading-[1.2]
+                                max-[600px]:text-[26px]
+                            ">
                                 {item.cantidad}
                             </strong>
 
@@ -189,23 +243,19 @@ export default function Dashboard() {
 
             {/* ÚLTIMAS SOLICITUDES */}
 
-            <section
-                className="
-                    bg-white
-                    border border-solid border-borde
-                    rounded-xl p-6 mb-6
-                    max-[600px]:p-4
-                "
-            >
+            <section className="
+                bg-white
+                border border-solid border-borde
+                rounded-xl p-6 mb-6
+                max-[600px]:p-4
+            ">
 
-                <div
-                    className="
-                        flex items-center justify-between
-                        gap-4 mb-6
-                        max-[600px]:items-start
-                        max-[600px]:flex-wrap
-                    "
-                >
+                <div className="
+                    flex items-center justify-between
+                    gap-4 mb-6
+                    max-[600px]:items-start
+                    max-[600px]:flex-wrap
+                ">
 
                     <div>
 
@@ -235,79 +285,76 @@ export default function Dashboard() {
 
                 </div>
 
-                {/* TABLA DE SOLICITUDES */}
-
                 <div className="w-full overflow-x-auto">
 
                     <table className="w-full border-collapse text-left text-[13px]">
 
                         <thead>
-
-                            <tr
-                                className="
-                                    bg-[#F6F6F6] text-[#555555]
-                                    [&>th]:p-3.5
-                                    [&>th]:font-medium
-                                    [&>th]:whitespace-nowrap
-                                "
-                            >
+                            <tr className="
+                                bg-[#F6F6F6] text-[#555555]
+                                [&>th]:p-3.5
+                                [&>th]:font-medium
+                                [&>th]:whitespace-nowrap
+                            ">
                                 <th>Voluntario</th>
                                 <th>Empresa</th>
                                 <th>Actividad</th>
                                 <th>Estado</th>
                             </tr>
-
                         </thead>
 
                         <tbody>
 
-                            {ultimasSolicitudes.map((solicitud) => (
+                            {ultimasSolicitudes.map((solicitud) => {
 
-                                <tr
-                                    key={solicitud.id}
-                                    className="
-                                        hover:bg-[#FAFAFA]
-                                        [&>td]:px-3.5
-                                        [&>td]:py-[17px]
-                                        [&>td]:border-0
-                                        [&>td]:border-b
-                                        [&>td]:border-solid
-                                        [&>td]:border-[#EEEEEE]
-                                        last:[&>td]:border-b-0
-                                    "
-                                >
+                                const actividad = actividades.find(
+                                    (item) =>
+                                        String(item.id) === String(solicitud.actividadId)
+                                );
 
-                                    <td>{solicitud.nombre}</td>
+                                return (
 
-                                    <td>{solicitud.empresa}</td>
+                                    <tr
+                                        key={solicitud.id}
+                                        className="
+                                            hover:bg-[#FAFAFA]
+                                            [&>td]:px-3.5
+                                            [&>td]:py-[17px]
+                                            [&>td]:border-0
+                                            [&>td]:border-b
+                                            [&>td]:border-solid
+                                            [&>td]:border-[#EEEEEE]
+                                            last:[&>td]:border-b-0
+                                        "
+                                    >
 
-                                    <td>
-                                        {activities.find(
-                                            (actividad) =>
-                                                actividad.id === solicitud.actividadId
-                                        )?.nombre ?? "No disponible"}
-                                    </td>
+                                        <td>{solicitud.nombre || "Sin nombre"}</td>
 
-                                    <td>
+                                        <td>{solicitud.empresa || "No indicada"}</td>
 
-                                        <span
-                                            className={`
+                                        <td>
+                                            {actividad?.nombre ||
+                                                solicitud.actividadNombre ||
+                                                "No disponible"}
+                                        </td>
+
+                                        <td>
+                                            <span className={`
                                                 inline-block
                                                 px-3 py-[5px]
                                                 rounded-full
                                                 text-[11px] font-medium
                                                 ${coloresEstados[solicitud.estado] ||
                                                 "bg-gray-100 text-gray-600"}
-                                            `}
-                                        >
-                                            {solicitud.estado}
-                                        </span>
+                                            `}>
+                                                {solicitud.estado || "Sin estado"}
+                                            </span>
+                                        </td>
 
-                                    </td>
+                                    </tr>
 
-                                </tr>
-
-                            ))}
+                                );
+                            })}
 
                             {ultimasSolicitudes.length === 0 && (
 
@@ -332,23 +379,19 @@ export default function Dashboard() {
 
             {/* OCUPACIÓN DE ACTIVIDADES */}
 
-            <section
-                className="
-                    bg-white
-                    border border-solid border-borde
-                    rounded-xl p-6 mb-6
-                    max-[600px]:p-4
-                "
-            >
+            <section className="
+                bg-white
+                border border-solid border-borde
+                rounded-xl p-6 mb-6
+                max-[600px]:p-4
+            ">
 
-                <div
-                    className="
-                        flex items-center justify-between
-                        gap-4 mb-6
-                        max-[600px]:items-start
-                        max-[600px]:flex-wrap
-                    "
-                >
+                <div className="
+                    flex items-center justify-between
+                    gap-4 mb-6
+                    max-[600px]:items-start
+                    max-[600px]:flex-wrap
+                ">
 
                     <div>
 
@@ -378,24 +421,23 @@ export default function Dashboard() {
 
                 </div>
 
-                {/* LISTADO DE ACTIVIDADES */}
-
                 <div className="flex flex-col gap-4">
 
-                    {activities.slice(0, 4).map((actividad) => {
+                    {actividades.slice(0, 4).map((actividad) => {
 
-                        const porcentaje = actividad.plazasTotales > 0
+                        const plazasTotales = Number(actividad.plazasTotales) || 0;
+                        const plazasOcupadas = Number(actividad.plazasOcupadas) || 0;
+
+                        const porcentaje = plazasTotales > 0
                             ? Math.min(
                                 100,
-                                (actividad.plazasOcupadas /
-                                    actividad.plazasTotales) * 100
+                                (plazasOcupadas / plazasTotales) * 100
                             )
                             : 0;
 
                         const disponibles = Math.max(
                             0,
-                            actividad.plazasTotales -
-                            actividad.plazasOcupadas
+                            plazasTotales - plazasOcupadas
                         );
 
                         return (
@@ -417,8 +459,8 @@ export default function Dashboard() {
                             >
 
                                 <img
-                                    src={actividad.imagen}
-                                    alt={actividad.nombre}
+                                    src={actividad.imagen || ""}
+                                    alt={actividad.nombre || "Actividad"}
                                     className="
                                         w-[85px] h-[65px]
                                         object-cover rounded-[7px]
@@ -432,26 +474,19 @@ export default function Dashboard() {
 
                                     <div className="flex items-center justify-between gap-2.5 mb-2.5">
 
-                                        <h3
-                                            className="
-                                                m-0! text-[13px]!
-                                                font-semibold!
-                                                max-[600px]:text-[11px]!
-                                            "
-                                        >
+                                        <h3 className="
+                                            m-0! text-[13px]!
+                                            font-semibold!
+                                            max-[600px]:text-[11px]!
+                                        ">
                                             {actividad.nombre}
                                         </h3>
 
                                         <span className="text-xs font-medium whitespace-nowrap">
-
-                                            {actividad.plazasOcupadas}/
-                                            {actividad.plazasTotales}
-
+                                            {plazasOcupadas}/{plazasTotales}
                                         </span>
 
                                     </div>
-
-                                    {/* BARRA DE OCUPACIÓN */}
 
                                     <div
                                         className="
@@ -470,13 +505,10 @@ export default function Dashboard() {
                                             className="
                                                 h-full bg-corporativo
                                                 rounded-full
-                                                w-[var(--ocupacion)]
                                                 transition-[width]
                                                 duration-300
                                             "
-                                            style={{
-                                                "--ocupacion": `${porcentaje}%`
-                                            }}
+                                            style={{ width: `${porcentaje}%` }}
                                         />
 
                                     </div>
@@ -497,7 +529,7 @@ export default function Dashboard() {
                         );
                     })}
 
-                    {activities.length === 0 && (
+                    {actividades.length === 0 && (
 
                         <p className="text-sm text-[#666666] text-center py-5">
                             No hay actividades registradas.
