@@ -58,7 +58,7 @@ const formularioInicial = {
   imagen: "/images/voluntariado-1.webp"
 };
 
-// ESTILOS REUTILIZABLES DE TAILWIND
+// ESTILOS REUTILIZABLES
 
 const estiloInput = `
   w-full min-w-0 box-border
@@ -86,6 +86,7 @@ const estiloBotonPrincipal = `
   cursor-pointer
   hover:bg-coral
   transition-colors duration-200
+  disabled:opacity-50 disabled:cursor-not-allowed
 `;
 
 const estiloBotonCancelar = `
@@ -128,12 +129,44 @@ const normalizar = (texto) =>
     .toLowerCase()
     .trim();
 
+// CONVERTIR FECHA DE LA API A YYYY-MM-DD
+
+const obtenerFechaInput = (fecha) => {
+  if (!fecha) return "";
+
+  return String(fecha).slice(0, 10);
+};
+
+// CONVERTIR HORA DE LA API A HH:MM
+
+const obtenerHoraInput = (hora) => {
+  if (!hora) return "";
+
+  return String(hora).slice(0, 5);
+};
+
+// MOSTRAR FECHA EN FORMATO ESPAÑOL
+
+const formatearFecha = (fecha) => {
+  if (!fecha) return "Sin fecha";
+
+  const fechaISO = obtenerFechaInput(fecha);
+  const partes = fechaISO.split("-");
+
+  if (partes.length !== 3) return fecha;
+
+  return `${partes[2]}/${partes[1]}/${partes[0]}`;
+};
+
 export default function GestionActividades() {
 
   const {
-    actividades,
-    solicitudes,
-    resumen,
+    actividades = [],
+    solicitudes = [],
+    resumen = {
+      plazasDisponibles: 0,
+      plazasOcupadas: 0
+    },
     crearActividad,
     editarActividad,
     eliminarActividad
@@ -159,6 +192,9 @@ export default function GestionActividades() {
   const [error, setError] = useState("");
   const [errorFormulario, setErrorFormulario] = useState("");
 
+  const [guardando, setGuardando] = useState(false);
+  const [eliminando, setEliminando] = useState(false);
+
   const formularioRef = useRef(null);
   const eliminarRef = useRef(null);
 
@@ -172,12 +208,12 @@ export default function GestionActividades() {
     },
     {
       titulo: "Plazas disponibles",
-      cantidad: resumen.plazasDisponibles,
+      cantidad: resumen.plazasDisponibles ?? 0,
       icono: Armchair
     },
     {
       titulo: "Plazas ocupadas",
-      cantidad: resumen.plazasOcupadas,
+      cantidad: resumen.plazasOcupadas ?? 0,
       icono: Users
     }
   ];
@@ -187,12 +223,12 @@ export default function GestionActividades() {
   const actividadesFiltradas = actividades.filter(
     (actividad) => {
 
-      const texto = normalizar(
-        `${actividad.nombre}
-         ${actividad.categoria}
-         ${actividad.lugar}
-         ${actividad.modalidad}`
-      );
+      const texto = normalizar(`
+        ${actividad.nombre}
+        ${actividad.categoria}
+        ${actividad.lugar}
+        ${actividad.modalidad}
+      `);
 
       const coincideBusqueda = texto.includes(
         normalizar(busqueda)
@@ -229,6 +265,8 @@ export default function GestionActividades() {
     setActividadEditando(null);
     setFormulario({ ...formularioInicial });
     setErrorFormulario("");
+    setMensaje("");
+    setError("");
 
     formularioRef.current?.showModal();
   };
@@ -240,18 +278,20 @@ export default function GestionActividades() {
     setActividadEditando(actividad);
 
     setFormulario({
-      nombre: actividad.nombre,
-      categoria: actividad.categoria,
-      fecha: actividad.fecha,
-      hora: actividad.hora,
-      lugar: actividad.lugar,
-      modalidad: actividad.modalidad,
-      descripcion: actividad.descripcion,
-      plazasTotales: actividad.plazasTotales,
-      imagen: actividad.imagen
+      nombre: actividad.nombre ?? "",
+      categoria: actividad.categoria ?? "",
+      fecha: obtenerFechaInput(actividad.fecha),
+      hora: obtenerHoraInput(actividad.hora),
+      lugar: actividad.lugar ?? "",
+      modalidad: actividad.modalidad ?? "",
+      descripcion: actividad.descripcion ?? "",
+      plazasTotales: String(actividad.plazasTotales ?? ""),
+      imagen: actividad.imagen ?? imagenes[0]
     });
 
     setErrorFormulario("");
+    setMensaje("");
+    setError("");
 
     formularioRef.current?.showModal();
   };
@@ -259,6 +299,9 @@ export default function GestionActividades() {
   // CERRAR FORMULARIO
 
   const cerrarFormulario = () => {
+
+    if (guardando) return;
+
     formularioRef.current?.close();
   };
 
@@ -278,17 +321,21 @@ export default function GestionActividades() {
 
   // GUARDAR ACTIVIDAD
 
-  const guardarActividad = (e) => {
+  const guardarActividad = async (e) => {
 
     e.preventDefault();
 
+    if (guardando) return;
+
     setErrorFormulario("");
+    setMensaje("");
+    setError("");
 
     const datos = {
       ...formulario,
       nombre: formulario.nombre.trim(),
-      fecha: formulario.fecha.trim(),
-      hora: formulario.hora.trim(),
+      fecha: formulario.fecha,
+      hora: formulario.hora,
       lugar: formulario.lugar.trim(),
       descripcion: formulario.descripcion.trim(),
       plazasTotales: Number(formulario.plazasTotales)
@@ -328,24 +375,48 @@ export default function GestionActividades() {
       return;
     }
 
-    // CREAR O EDITAR ACTIVIDAD
+    setGuardando(true);
 
-    const resultado = actividadEditando
-      ? editarActividad(actividadEditando.id, datos)
-      : crearActividad(datos);
+    try {
 
-    if (!resultado.ok) {
+      // CREAR O EDITAR MEDIANTE LA API
 
-      setErrorFormulario(resultado.mensaje);
+      const resultado = actividadEditando
+        ? await editarActividad(actividadEditando.id, datos)
+        : await crearActividad(datos);
 
-      return;
+      if (!resultado?.ok) {
+
+        setErrorFormulario(
+          resultado?.mensaje ||
+          "No se ha podido guardar la actividad."
+        );
+
+        return;
+      }
+
+      setMensaje(
+        resultado.mensaje ||
+        "Actividad guardada correctamente."
+      );
+
+      limpiarFiltros();
+      formularioRef.current?.close();
+
+    } catch (err) {
+
+      console.error("Error al guardar actividad:", err);
+
+      setErrorFormulario(
+        err.message ||
+        "Ha ocurrido un error al guardar la actividad."
+      );
+
+    } finally {
+
+      setGuardando(false);
+
     }
-
-    setMensaje(resultado.mensaje);
-    setError("");
-
-    limpiarFiltros();
-    cerrarFormulario();
   };
 
   // ABRIR CONFIRMACIÓN DE ELIMINACIÓN
@@ -353,11 +424,16 @@ export default function GestionActividades() {
   const abrirEliminar = (actividad) => {
 
     setActividadEliminar(actividad);
+    setMensaje("");
+    setError("");
 
     eliminarRef.current?.showModal();
   };
 
   const cerrarEliminar = () => {
+
+    if (eliminando) return;
+
     eliminarRef.current?.close();
   };
 
@@ -366,37 +442,70 @@ export default function GestionActividades() {
   const tieneSolicitudes = actividadEliminar
     ? solicitudes.some(
         (solicitud) =>
-          solicitud.actividadId === actividadEliminar.id
+          Number(solicitud.actividadId) ===
+          Number(actividadEliminar.id)
       )
     : false;
 
   const eliminacionBloqueada = actividadEliminar
-    ? actividadEliminar.plazasOcupadas > 0 ||
+    ? Number(actividadEliminar.plazasOcupadas ?? 0) > 0 ||
       tieneSolicitudes
     : false;
 
   // ELIMINAR ACTIVIDAD
 
-  const confirmarEliminar = () => {
+  const confirmarEliminar = async () => {
 
-    if (!actividadEliminar || eliminacionBloqueada) {
+    if (
+      !actividadEliminar ||
+      eliminacionBloqueada ||
+      eliminando
+    ) {
       return;
     }
 
+    setEliminando(true);
     setMensaje("");
     setError("");
 
-    const resultado = eliminarActividad(
-      actividadEliminar.id
-    );
+    try {
 
-    if (resultado.ok) {
-      setMensaje(resultado.mensaje);
-    } else {
-      setError(resultado.mensaje);
+      const resultado = await eliminarActividad(
+        actividadEliminar.id
+      );
+
+      if (!resultado?.ok) {
+
+        setError(
+          resultado?.mensaje ||
+          "No se ha podido eliminar la actividad."
+        );
+
+        return;
+      }
+
+      setMensaje(
+        resultado.mensaje ||
+        "Actividad eliminada correctamente."
+      );
+
+      eliminarRef.current?.close();
+      setActividadEliminar(null);
+
+    } catch (err) {
+
+      console.error("Error al eliminar actividad:", err);
+
+      setError(
+        err.message ||
+        "Ha ocurrido un error al eliminar la actividad."
+      );
+
+    } finally {
+
+      setEliminando(false);
+
     }
-
-    cerrarEliminar();
   };
 
   return (
@@ -429,10 +538,6 @@ export default function GestionActividades() {
           <p className="m-0! text-sm text-[#666666]">
             Crea, edita y administra las actividades
             de voluntariado.
-          </p>
-
-          <p className="mt-3! mb-0! text-xs text-[#777777]">
-            Vista de demostración · Datos provisionales
           </p>
 
         </div>
@@ -766,20 +871,26 @@ export default function GestionActividades() {
 
               {actividadesFiltradas.map((actividad) => {
 
+                const plazasTotales = Number(
+                  actividad.plazasTotales ?? 0
+                );
+
+                const plazasOcupadas = Number(
+                  actividad.plazasOcupadas ?? 0
+                );
+
                 const disponibles = Math.max(
                   0,
-                  actividad.plazasTotales -
-                  actividad.plazasOcupadas
+                  plazasTotales - plazasOcupadas
                 );
 
                 const porcentaje =
-                  actividad.plazasTotales > 0
+                  plazasTotales > 0
                     ? Math.min(
                         100,
                         Math.max(
                           0,
-                          actividad.plazasOcupadas /
-                          actividad.plazasTotales * 100
+                          plazasOcupadas / plazasTotales * 100
                         )
                       )
                     : 0;
@@ -809,7 +920,7 @@ export default function GestionActividades() {
                       <div className="flex items-center gap-3">
 
                         <img
-                          src={actividad.imagen}
+                          src={actividad.imagen || imagenes[0]}
                           alt={actividad.nombre}
                           className="
                             w-[70px] h-[55px]
@@ -835,7 +946,7 @@ export default function GestionActividades() {
                               text-[#777777]
                             "
                           >
-                            {actividad.categoria}
+                            {actividad.categoria || "Sin categoría"}
                           </small>
 
                         </div>
@@ -849,7 +960,7 @@ export default function GestionActividades() {
                     <td>
 
                       <span className="block whitespace-nowrap">
-                        {actividad.fecha}
+                        {formatearFecha(actividad.fecha)}
                       </span>
 
                       <small
@@ -858,7 +969,7 @@ export default function GestionActividades() {
                           text-[#777777]
                         "
                       >
-                        {actividad.hora}
+                        {obtenerHoraInput(actividad.hora)}
                       </small>
 
                     </td>
@@ -875,7 +986,7 @@ export default function GestionActividades() {
                           text-[11px] font-medium
                         "
                       >
-                        {actividad.modalidad}
+                        {actividad.modalidad || "Sin modalidad"}
                       </span>
 
                     </td>
@@ -895,8 +1006,7 @@ export default function GestionActividades() {
 
                           <strong className="text-xs font-semibold">
 
-                            {actividad.plazasOcupadas}/
-                            {actividad.plazasTotales} plazas
+                            {plazasOcupadas}/{plazasTotales} plazas
 
                           </strong>
 
@@ -923,11 +1033,10 @@ export default function GestionActividades() {
                             className="
                               h-full rounded-full
                               bg-corporativo
-                              w-[var(--ocupacion)]
                               transition-[width] duration-300
                             "
                             style={{
-                              "--ocupacion": `${porcentaje}%`
+                              width: `${porcentaje}%`
                             }}
                           />
 
@@ -1061,7 +1170,7 @@ export default function GestionActividades() {
 
         <div className="p-7 max-[600px]:p-[18px]">
 
-          {/* CABECERA DEL MODAL */}
+          {/* CABECERA */}
 
           <div
             className="
@@ -1106,6 +1215,7 @@ export default function GestionActividades() {
               "
               aria-label="Cerrar formulario"
               onClick={cerrarFormulario}
+              disabled={guardando}
             >
               <X size={22} />
             </button>
@@ -1228,10 +1338,9 @@ export default function GestionActividades() {
 
                 <input
                   id="actividad-fecha"
-                  type="text"
+                  type="date"
                   name="fecha"
                   className={estiloInput}
-                  placeholder="Ej. 20 de mayo"
                   value={formulario.fecha}
                   onChange={cambiarCampo}
                   required
@@ -1252,10 +1361,9 @@ export default function GestionActividades() {
 
                 <input
                   id="actividad-hora"
-                  type="text"
+                  type="time"
                   name="hora"
                   className={estiloInput}
-                  placeholder="Ej. 17:00 h"
                   value={formulario.hora}
                   onChange={cambiarCampo}
                   required
@@ -1473,7 +1581,7 @@ export default function GestionActividades() {
 
             )}
 
-            {/* BOTONES DEL FORMULARIO */}
+            {/* BOTONES */}
 
             <div
               className="
@@ -1489,6 +1597,7 @@ export default function GestionActividades() {
                 type="button"
                 className={estiloBotonCancelar}
                 onClick={cerrarFormulario}
+                disabled={guardando}
               >
                 Cancelar
               </button>
@@ -1496,13 +1605,16 @@ export default function GestionActividades() {
               <button
                 type="submit"
                 className={estiloBotonPrincipal}
+                disabled={guardando}
               >
 
                 <Check size={18} />
 
-                {actividadEditando
-                  ? "Guardar cambios"
-                  : "Crear actividad"}
+                {guardando
+                  ? "Guardando..."
+                  : actividadEditando
+                    ? "Guardar cambios"
+                    : "Crear actividad"}
 
               </button>
 
@@ -1520,7 +1632,11 @@ export default function GestionActividades() {
         ref={eliminarRef}
         className={`${estiloDialog} max-w-[460px]`}
         aria-labelledby="eliminar-actividad-titulo"
-        onClose={() => setActividadEliminar(null)}
+        onClose={() => {
+          if (!eliminando) {
+            setActividadEliminar(null);
+          }
+        }}
         onClick={(e) => {
           if (e.target === e.currentTarget) {
             cerrarEliminar();
@@ -1583,12 +1699,28 @@ export default function GestionActividades() {
 
             )}
 
+            {error && (
+
+              <p
+                role="alert"
+                className="
+                  mt-3 p-3 rounded-lg
+                  bg-[#FEECEC] text-[#991B1B]
+                  text-xs
+                "
+              >
+                {error}
+              </p>
+
+            )}
+
             <div className="flex justify-end gap-3 mt-6">
 
               <button
                 type="button"
                 className={estiloBotonCancelar}
                 onClick={cerrarEliminar}
+                disabled={eliminando}
               >
                 {eliminacionBloqueada
                   ? "Cerrar"
@@ -1607,11 +1739,16 @@ export default function GestionActividades() {
                     text-[13px]! font-medium
                     cursor-pointer
                     hover:bg-[#991B1B]
+                    disabled:opacity-50 disabled:cursor-not-allowed
                   "
                   onClick={confirmarEliminar}
+                  disabled={eliminando}
                 >
+
                   <Trash2 size={17} />
-                  Eliminar
+
+                  {eliminando ? "Eliminando..." : "Eliminar"}
+
                 </button>
 
               )}
