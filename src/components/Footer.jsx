@@ -47,13 +47,13 @@ export default function Footer() {
         aria-label="Navegación del pie"
         className="max-w-[1200px] mx-auto flex flex-wrap justify-center items-center gap-x-6 gap-y-3 border-t border-white/50 py-6 mt-8"
       >
-        <Link className="hover:underline" to="/">Inicio</Link>
-        <Link className="hover:underline" to="/sobre-nosotros">Sobre nosotros</Link>
-        <Link className="hover:underline" to="/actividades">Actividades</Link>
-        <Link className="hover:underline" to="/formulario">Quiero ser voluntario/a</Link>
+        <Link className="hover:underline!" to="/">Inicio</Link>
+        <Link className="hover:underline!" to="/sobre-nosotros">Sobre nosotros</Link>
+        <Link className="hover:underline!" to="/actividades">Actividades</Link>
+        <Link className="hover:underline!" to="/formulario">Quiero ser voluntario/a</Link>
 
         <a
-          className="hover:underline"
+          className="hover:underline!"
           href="https://www.factoriaf5.org"
           target="_blank"
           rel="noreferrer"
@@ -61,14 +61,14 @@ export default function Footer() {
           Web oficial
         </a>
 
-        <Link className="hover:underline" to="/admin">Panel administrativo</Link>
+        <Link className="hover:underline!" to="/admin">Panel administrativo</Link>
       </nav>
 
       {/* INFORMACIÓN LEGAL */}
       <div className="max-w-[1200px] mx-auto text-center leading-relaxed my-2">
         Todos los derechos reservados 2026 · Política de Privacidad ·
         Política de Cookies · Aviso Legal ·{" "}
-        <Link className="hover:underline" to="/sobre-nosotros#contacto">
+        <Link className="hover:underline!" to="/sobre-nosotros#contacto">
           Contacto
         </Link>
         {" "}· Transparencia · Colaboración
