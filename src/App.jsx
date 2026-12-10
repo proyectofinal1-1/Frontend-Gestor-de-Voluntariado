@@ -11,6 +11,7 @@ import Voluntarios from "./pages/admin/Voluntarios";
 import GestionActividades from "./pages/admin/GestionActividades";
 import DetalleActividad from "./pages/admin/DetalleActividad";
 import ScrollToTop from './components/ScrollToTop';
+import Seleccionados from "./pages/Selection";
 
 export default function App() {
   return (
@@ -23,6 +24,7 @@ export default function App() {
           <Route path="actividades" element={<Activities />} />
           <Route path="sobre-nosotros" element={<AboutUs />} />
           <Route path="formulario" element={<Formulario />} />
+           <Route path="/seleccionados" element={<Seleccionados />} />
         </Route>
 
         <Route path="admin" element={<AdminLayout />}>
