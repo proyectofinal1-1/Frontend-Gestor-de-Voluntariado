@@ -10,4 +10,29 @@ import Solicitudes from "./pages/admin/Solicitudes";
 import Voluntarios from "./pages/admin/Voluntarios";
 import GestionActividades from "./pages/admin/GestionActividades";
 import DetalleActividad from "./pages/admin/DetalleActividad";
-export default function App(){return <Routes><Route element={<PublicLayout/>}><Route index element={<Home/>}/><Route path="actividades" element={<Activities/>}/><Route path="sobre-nosotros" element={<AboutUs/>}/><Route path="formulario" element={<Formulario/>}/></Route><Route path="admin" element={<AdminLayout/>}><Route index element={<Dashboard/>}/><Route path="solicitudes" element={<Solicitudes/>}/><Route path="voluntarios" element={<Voluntarios/>}/><Route path="actividades" element={<GestionActividades/>}/><Route path="actividades/:id" element={<DetalleActividad/>}/></Route></Routes>}
+import ScrollToTop from './components/ScrollToTop';
+
+export default function App() {
+  return (
+    <>
+      <ScrollToTop />
+
+      <Routes>
+        <Route element={<PublicLayout />}>
+          <Route index element={<Home />} />
+          <Route path="actividades" element={<Activities />} />
+          <Route path="sobre-nosotros" element={<AboutUs />} />
+          <Route path="formulario" element={<Formulario />} />
+        </Route>
+
+        <Route path="admin" element={<AdminLayout />}>
+          <Route index element={<Dashboard />} />
+          <Route path="solicitudes" element={<Solicitudes />} />
+          <Route path="voluntarios" element={<Voluntarios />} />
+          <Route path="actividades" element={<GestionActividades />} />
+          <Route path="actividades/:id" element={<DetalleActividad />} />
+        </Route>
+      </Routes>
+    </>
+  );
+}
