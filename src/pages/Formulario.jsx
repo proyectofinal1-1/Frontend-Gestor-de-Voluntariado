@@ -248,7 +248,7 @@ export default function Formulario() {
           Solicitud de voluntariado
         </h1>
 
-        <p className="max-w-[660px] mx-auto text-sm leading-[1.7] text-[#666]">
+        <p className="min-w-[330px]  leading-[1.7] text-[#666]">
           Cuéntanos un poco sobre ti, elige las actividades
           que más te interesan, indícanos tu empresa y envía
           tu solicitud. ¡Nos encantará contar contigo!
