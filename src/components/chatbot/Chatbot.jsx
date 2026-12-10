@@ -15,6 +15,10 @@ const suggestedQuestions = [
     "¿Qué actividades hay disponibles?",
     "¿Puedo elegir varias actividades?",
     "¿Cómo contacto con Factoría F5?",
+    "¿Qué horarios teneis?",
+    "¿Qué requisitos debo cumplir para ser voluntario/a?",
+    "¿Qué tipo de modalidades teneis?",
+
 ];
 
 export default function Chatbot() {
