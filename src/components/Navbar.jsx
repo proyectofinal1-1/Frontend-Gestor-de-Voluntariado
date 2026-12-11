@@ -48,6 +48,10 @@ export default function Navbar() {
             Actividades
           </NavLink>
 
+          <NavLink to="/seleccionados" className={linkStyle}>
+            Seleccionados
+          </NavLink>
+
           <Link
             to="/formulario"
             className="inline-flex items-center justify-center bg-[#FF4700] text-white text-sm font-medium px-5 py-3 rounded-full transition-all duration-200 hover:bg-[#FFA37F]"
@@ -93,51 +97,59 @@ export default function Navbar() {
 
       </div>
 
-      {/* MENÚ DESPLEGABLE MÓVIL */}
-      {menuOpen && (
-        <nav
-          aria-label="Navegación móvil"
-          className="absolute top-full left-0 w-full bg-white border-t border-[#eeeeee] shadow-lg flex md:hidden flex-col items-center gap-6 py-8 px-5"
-        >
-          <NavLink to="/" end onClick={closeMenu} className={linkStyle}>
-            Inicio
-          </NavLink>
+     {/* MENÚ DESPLEGABLE MÓVIL */}
+{menuOpen && (
+  <nav
+    aria-label="Navegación móvil"
+    className="absolute top-full left-0 w-full bg-white border-t border-[#eeeeee] shadow-lg flex md:hidden flex-col items-center gap-6 py-8 px-5"
+  >
+    <NavLink to="/" end onClick={closeMenu} className={linkStyle}>
+      Inicio
+    </NavLink>
 
-          <NavLink
-            to="/sobre-nosotros"
-            onClick={closeMenu}
-            className={linkStyle}
-          >
-            Sobre nosotros
-          </NavLink>
+    <NavLink
+      to="/sobre-nosotros"
+      onClick={closeMenu}
+      className={linkStyle}
+    >
+      Sobre nosotros
+    </NavLink>
 
-          <NavLink
-            to="/actividades"
-            onClick={closeMenu}
-            className={linkStyle}
-          >
-            Actividades
-          </NavLink>
+    <NavLink
+      to="/actividades"
+      onClick={closeMenu}
+      className={linkStyle}
+    >
+      Actividades
+    </NavLink>
 
-          <Link
-            to="/formulario"
-            onClick={closeMenu}
-            className="inline-flex items-center justify-center bg-[#FF4700] text-white text-sm font-medium px-5 py-3 rounded-full transition-all duration-200 hover:bg-[#FFA37F]"
-          >
-            Quiero ser voluntario/a
-          </Link>
+    <NavLink
+      to="/seleccionados"
+      onClick={closeMenu}
+      className={linkStyle}
+    >
+      Seleccionados
+    </NavLink>
 
-          {/* INICIO DE SESIÓN (MÓVIL) */}
-          <Link
-            to="/admin"
-            onClick={closeMenu}
-            aria-label="Iniciar sesión"
-            className="flex items-center justify-center !text-[#020100] transition-colors duration-200 hover:!text-[#FF4700]"
-          >
-            <CircleUser size={32} strokeWidth={1.75} />
-          </Link>
-        </nav>
-      )}
+    <Link
+      to="/formulario"
+      onClick={closeMenu}
+      className="inline-flex items-center justify-center bg-[#FF4700] text-white text-sm font-medium px-5 py-3 rounded-full transition-all duration-200 hover:bg-[#FFA37F]"
+    >
+      Quiero ser voluntario/a
+    </Link>
+
+    {/* INICIO DE SESIÓN (MÓVIL) */}
+    <Link
+      to="/admin"
+      onClick={closeMenu}
+      aria-label="Iniciar sesión"
+      className="flex items-center justify-center !text-[#020100] transition-colors duration-200 hover:!text-[#FF4700]"
+    >
+      <CircleUser size={32} strokeWidth={1.75} />
+    </Link>
+  </nav>
+)}
 
     </header>
   );
