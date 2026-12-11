@@ -12,6 +12,7 @@ import GestionActividades from "./pages/admin/GestionActividades";
 import DetalleActividad from "./pages/admin/DetalleActividad";
 import ScrollToTop from './components/ScrollToTop';
 import Seleccionados from "./pages/Selection";
+import Estadisticas from './pages/admin/Estadisticas';
 
 export default function App() {
   return (
@@ -33,6 +34,7 @@ export default function App() {
           <Route path="voluntarios" element={<Voluntarios />} />
           <Route path="actividades" element={<GestionActividades />} />
           <Route path="actividades/:id" element={<DetalleActividad />} />
+          <Route path="estadisticas" element={<Estadisticas />} />
         </Route>
       </Routes>
     </>
