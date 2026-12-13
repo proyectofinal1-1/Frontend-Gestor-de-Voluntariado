@@ -367,29 +367,33 @@ export default function Formulario() {
               />
             </div>
 
-            <div>
+            {/* DESCRIPCIÓN DE HABILIDADES */}
+            <div className="sm:col-span-2">
               <label
-                htmlFor="disponibilidad"
+                htmlFor="habilidades"
                 className="block text-xs font-medium mb-1.5"
               >
-                Disponibilidad *
+                Cuéntanos tus habilidades *
               </label>
 
-              <select
-                id="disponibilidad"
-                name="disponibilidad"
+              <textarea
+                id="habilidades"
+                name="habilidades"
                 required
-                className="w-full min-w-0 border border-[#dedede] rounded-[7px] px-3 py-2.5 bg-white text-[13px] focus:outline-2 focus:outline-[#FFA37F] focus:border-[#FF4700]"
-              >
-                <option value="">
-                  Selecciona tu disponibilidad
-                </option>
-                <option value="Mañanas">Mañanas</option>
-                <option value="Tardes">Tardes</option>
-                <option value="Horario flexible">
-                  Horario flexible
-                </option>
-              </select>
+                rows={4}
+                placeholder="Ej. Utilizo Python, JavaScript, etc. También tengo conocimientos de diseño gráfico, comunicación..."
+                onChange={(e) => {
+                  const palabras = e.target.value.trim().split(/\s+/).filter(Boolean);
+
+                  if (palabras.length > 250) {
+                    e.target.value = palabras.slice(0, 250).join(" ");
+                  }
+                }}
+                className="w-full min-w-0 border border-[#dedede] rounded-[7px] px-3 py-3 bg-white text-[13px] resize-y focus:outline-2 focus:outline-[#FFA37F] focus:border-[#FF4700]"
+              />
+              <p className="text-[11px] text-[#888] mt-1">
+                Describe tus conocimientos, habilidades y experiencia (máximo 250 palabras).
+              </p>
             </div>
 
           </div>
@@ -512,11 +516,10 @@ export default function Formulario() {
                   onClick={() =>
                     seleccionarActividad(actividad.id)
                   }
-                  className={`relative flex flex-col text-left min-w-0 p-[9px] border rounded-xl bg-white text-[#020100] font-['Poppins',sans-serif] cursor-pointer snap-start transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
-                    seleccionada
+                  className={`relative flex flex-col text-left min-w-0 p-[9px] border rounded-xl bg-white text-[#020100] font-['Poppins',sans-serif] cursor-pointer snap-start transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${seleccionada
                       ? "border-[#FF4700] outline-1 outline-[#FF4700] bg-[#fff4ee]"
                       : "border-[#dedede] hover:border-[#FF4700]"
-                  }`}
+                    }`}
                 >
 
                   {/* IMAGEN */}

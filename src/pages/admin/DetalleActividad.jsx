@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 
 import { useVoluntariado } from "../../context/VoluntariadoContext";
+import CertificateButton from "../../components/admin/CertificateButton";
 
 // NORMALIZAR TEXTO
 
@@ -767,7 +768,7 @@ export default function DetalleActividad() {
 
           <table
             className="
-              w-full min-w-[750px]
+              w-full min-w-[950px]
               border-collapse text-left
             "
           >
@@ -790,6 +791,7 @@ export default function DetalleActividad() {
                 <th>Teléfono</th>
                 <th>Asistencia</th>
                 <th>Registrar asistencia</th>
+                <th>Certificado</th>
 
               </tr>
 
@@ -1009,91 +1011,103 @@ export default function DetalleActividad() {
                       })()}
                     </td>
 
+                    {/* CERTIFICADO DE VOLUNTARIADO */}
+
+                    <td>
+                      <CertificateButton
+                        participante={participante}
+                        actividad={actividad}
+                        disabled={
+                          actualizandoId !== null ||
+                          Boolean(borradores[participante.id])
+                        }
+                      />
+                    </td>
 
                   </tr>
 
-                );
+            );
               })}
 
-            </tbody>
+          </tbody>
 
-          </table>
+        </table>
 
-        </div>
+      </div>
 
-        {/* ESTADO VACÍO */}
+      {/* ESTADO VACÍO */}
 
-        {participantesFiltrados.length === 0 && (
+      {participantesFiltrados.length === 0 && (
 
-          <div
-            className="
+        <div
+          className="
               flex flex-col items-center
               gap-3 px-5 py-[45px]
               text-center
             "
-          >
+        >
 
-            <ClipboardList
-              size={45}
-              className="text-corporativo"
-            />
+          <ClipboardList
+            size={45}
+            className="text-corporativo"
+          />
 
-            <h3 className="m-0! text-[17px]! font-semibold!">
+          <h3 className="m-0! text-[17px]! font-semibold!">
 
-              {participantes.length === 0
-                ? "Todavía no hay participantes registrados"
-                : "No se encontraron participantes"}
+            {participantes.length === 0
+              ? "Todavía no hay participantes registrados"
+              : "No se encontraron participantes"}
 
-            </h3>
+          </h3>
 
-            <p className="m-0! text-[13px] text-[#777777]">
+          <p className="m-0! text-[13px] text-[#777777]">
 
-              {participantes.length === 0
-                ? "Los voluntarios aparecerán aquí cuando se acepten sus solicitudes."
-                : "Prueba con otros términos de búsqueda o filtros."}
+            {participantes.length === 0
+              ? "Los voluntarios aparecerán aquí cuando se acepten sus solicitudes."
+              : "Prueba con otros términos de búsqueda o filtros."}
 
-            </p>
+          </p>
 
-            {participantes.length === 0 ? (
+          {participantes.length === 0 ? (
 
-              <Link
-                to="/admin/solicitudes"
-                className="
+            <Link
+              to="/admin/solicitudes"
+              className="
                   inline-flex items-center justify-center
                   mt-2 px-5 py-3 rounded-lg
                   bg-corporativo text-negro!
                   text-[13px] font-semibold
                   hover:bg-coral
                 "
-              >
-                Ir a solicitudes
-              </Link>
+            >
+              Ir a solicitudes
+            </Link>
 
-            ) : (
+          ) : (
 
-              <button
-                type="button"
-                onClick={limpiarFiltros}
-                className="
+            <button
+              type="button"
+              onClick={limpiarFiltros}
+              className="
                   mt-2 px-5 py-3
                   border-0 rounded-lg
                   bg-corporativo text-negro
                   text-[13px]! font-semibold
                   cursor-pointer hover:bg-coral
                 "
-              >
-                Limpiar filtros
-              </button>
+            >
+              Limpiar filtros
+            </button>
 
-            )}
+          )}
 
-          </div>
+        </div>
 
-        )}
+      )}
 
-      </div>
+    </div>
 
-    </section>
+    </section >
 
   );
 }

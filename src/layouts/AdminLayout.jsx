@@ -10,6 +10,7 @@ import {
   ClipboardList,
   Users,
   CalendarDays,
+  ChartNoAxesCombined,
   ExternalLink,
   UserRound,
   Menu,
@@ -39,6 +40,11 @@ const menuItems = [
     nombre: "Actividades",
     ruta: "/admin/actividades",
     icono: CalendarDays
+  },
+  {
+    nombre: "Estadísticas",
+    ruta: "/admin/estadisticas",
+    icono: ChartNoAxesCombined
   }
 ];
 
