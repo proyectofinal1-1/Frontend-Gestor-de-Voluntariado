@@ -1,3 +1,4 @@
+
 import { useState } from "react";
 import {
   CalendarDays,
@@ -10,8 +11,7 @@ import ActivityModal from "./ActivityModal";
 
 export default function ActivityCard({ activity }) {
 
-  const [mostrarDetalles, setMostrarDetalles] =
-    useState(false);
+  const [mostrarDetalles, setMostrarDetalles] = useState(false);
 
   const obtenerTextoPlazas = () => {
     if (activity.plazasTotales === null) {
@@ -58,6 +58,37 @@ export default function ActivityCard({ activity }) {
         {/* CONTENIDO */}
 
         <div className="flex flex-1 flex-col p-5">
+
+          {/* CLASES ASIGNADAS */}
+
+          {activity.clases?.length > 0 && (
+
+            <div className="mb-3">
+
+              <p className="mb-2! text-xs font-semibold text-[#666666]">
+                Clases asignadas
+              </p>
+
+              <div className="flex flex-wrap gap-2">
+
+                {activity.clases.map((clase) => (
+
+                  <span
+                    key={clase.id}
+                    className="rounded-full border border-solid border-[#FFD0BE] bg-[#FFF0EA] px-3 py-1 text-xs font-semibold text-[#A83000]"
+                  >
+                    {clase.name}
+                  </span>
+
+                ))}
+
+              </div>
+
+            </div>
+
+          )}
+
+          {/* TÍTULO */}
 
           <h3 className="mb-4! text-lg! font-bold! leading-snug! text-[#020100]">
             {activity.nombre}
@@ -143,6 +174,7 @@ export default function ActivityCard({ activity }) {
           onClose={() => setMostrarDetalles(false)}
         />
       )}
+
     </>
   );
 }
