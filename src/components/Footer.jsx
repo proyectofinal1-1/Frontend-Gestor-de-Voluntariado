@@ -61,7 +61,7 @@ export default function Footer() {
           Web oficial
         </a>
 
-        <Link className="hover:underline!" to="/admin">Panel administrativo</Link>
+        <Link className="hover:underline!" to="/seleccionados">Seleccionados</Link>
       </nav>
 
       {/* INFORMACIÓN LEGAL */}
