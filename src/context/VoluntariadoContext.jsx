@@ -20,8 +20,6 @@ const API_URL = (
 // FUNCIONES AUXILIARES
 // ==========================================
 
-// Convertir errores de la API en mensajes legibles
-
 async function obtenerError(response) {
   try {
     const data = await response.json();
@@ -119,7 +117,13 @@ function adaptarActividad(actividad) {
       actividad.plazas_disponibles ?? 0
     ),
 
-    imagen: actividad.image || ""
+    imagen: actividad.image || "",
+
+    // Clases asignadas a la actividad
+    clases: actividad.clases || [],
+
+    // IDs de las clases asignadas
+    classIds: (actividad.class_ids || []).map(Number)
   };
 }
 
@@ -160,7 +164,6 @@ function adaptarSolicitud(solicitud) {
 
 
 // Adaptar voluntarios de la base de datos
-// Ya no utilizamos volunteers.status.
 
 function adaptarVoluntario(voluntario) {
   return {
@@ -188,6 +191,9 @@ export function VoluntariadoProvider({ children }) {
   const [actividadesBase, setActividadesBase] = useState([]);
   const [voluntarios, setVoluntarios] = useState([]);
 
+  // NUEVO: clases disponibles
+  const [clases, setClases] = useState([]);
+
   const [cargando, setCargando] = useState(true);
   const [errorCarga, setErrorCarga] = useState(null);
 
@@ -205,11 +211,13 @@ export function VoluntariadoProvider({ children }) {
       const [
         respuestaActividades,
         respuestaVoluntarios,
-        respuestaSolicitudes
+        respuestaSolicitudes,
+        respuestaClases
       ] = await Promise.all([
         fetch(`${API_URL}/activities`),
         fetch(`${API_URL}/volunteers`),
-        fetch(`${API_URL}/admin/requests`)
+        fetch(`${API_URL}/admin/requests`),
+        fetch(`${API_URL}/classes`)
       ]);
 
       if (!respuestaActividades.ok) {
@@ -224,9 +232,14 @@ export function VoluntariadoProvider({ children }) {
         throw new Error(await obtenerError(respuestaSolicitudes));
       }
 
+      if (!respuestaClases.ok) {
+        throw new Error(await obtenerError(respuestaClases));
+      }
+
       const datosActividades = await respuestaActividades.json();
       const datosVoluntarios = await respuestaVoluntarios.json();
       const datosSolicitudes = await respuestaSolicitudes.json();
+      const datosClases = await respuestaClases.json();
 
       setActividadesBase(
         datosActividades.map(adaptarActividad)
@@ -239,6 +252,8 @@ export function VoluntariadoProvider({ children }) {
       setSolicitudes(
         datosSolicitudes.map(adaptarSolicitud)
       );
+
+      setClases(datosClases);
 
     } catch (error) {
       console.error("Error cargando los datos:", error);
@@ -293,6 +308,78 @@ export function VoluntariadoProvider({ children }) {
 
 
   // ==========================================
+  // CREAR CLASE
+  // ==========================================
+
+  const crearClase = async (nombre) => {
+
+    const nombreNormalizado = String(nombre || "")
+      .trim()
+      .toUpperCase();
+
+    if (!nombreNormalizado) {
+      return {
+        ok: false,
+        mensaje: "Introduce el nombre de la clase."
+      };
+    }
+
+    // Evitar duplicados antes de llamar a la API
+
+    const yaExiste = clases.some(
+      (clase) =>
+        clase.name.trim().toLowerCase() ===
+        nombreNormalizado.toLowerCase()
+    );
+
+    if (yaExiste) {
+      return {
+        ok: false,
+        mensaje: "Esta clase ya existe."
+      };
+    }
+
+    try {
+      const response = await fetch(`${API_URL}/classes`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          name: nombreNormalizado
+        })
+      });
+
+      if (!response.ok) {
+        throw new Error(await obtenerError(response));
+      }
+
+      const nuevaClase = await response.json();
+
+      setClases((actuales) =>
+        [...actuales, nuevaClase].sort((a, b) =>
+          a.name.localeCompare(b.name)
+        )
+      );
+
+      return {
+        ok: true,
+        mensaje: "Clase creada correctamente.",
+        clase: nuevaClase
+      };
+
+    } catch (error) {
+      console.error("Error creando clase:", error);
+
+      return {
+        ok: false,
+        mensaje: error.message
+      };
+    }
+  };
+
+
+  // ==========================================
   // CREAR ACTIVIDAD
   // ==========================================
 
@@ -316,7 +403,10 @@ export function VoluntariadoProvider({ children }) {
       spots: plazasTotales,
       category: datos.categoria,
       modality: datos.modalidad,
-      image: datos.imagen
+      image: datos.imagen,
+
+      // NUEVO: clases seleccionadas
+      class_ids: (datos.clases || []).map(Number)
     };
 
     try {
@@ -392,7 +482,10 @@ export function VoluntariadoProvider({ children }) {
       spots: plazasTotales,
       category: datos.categoria,
       modality: datos.modalidad,
-      image: datos.imagen
+      image: datos.imagen,
+
+      // NUEVO: actualizar clases asignadas
+      class_ids: (datos.clases || []).map(Number)
     };
 
     try {
@@ -520,8 +613,8 @@ export function VoluntariadoProvider({ children }) {
   // ASISTENCIA
   // ==========================================
 
-
   const actualizarAsistencia = async (id, nuevaAsistencia, horas = 0) => {
+
     const asistencia = asistenciaParaAPI(nuevaAsistencia);
     const horasNumericas = Number(horas);
 
@@ -571,6 +664,7 @@ export function VoluntariadoProvider({ children }) {
         ok: true,
         mensaje: "Asistencia y horas actualizadas correctamente."
       };
+
     } catch (error) {
       console.error("Error actualizando asistencia:", error);
 
@@ -580,7 +674,6 @@ export function VoluntariadoProvider({ children }) {
       };
     }
   };
-
 
 
   // ==========================================
@@ -632,6 +725,10 @@ export function VoluntariadoProvider({ children }) {
         voluntarios,
         voluntariosAceptados,
         resumen,
+
+        // NUEVO: clases
+        clases,
+        crearClase,
 
         cargando,
         errorCarga,
