@@ -55,7 +55,8 @@ const formularioInicial = {
   modalidad: "",
   descripcion: "",
   plazasTotales: "",
-  imagen: "/images/voluntariado-1.webp"
+  imagen: "/images/voluntariado-1.webp",
+  classIds: []
 };
 
 // ESTILOS REUTILIZABLES
@@ -163,13 +164,15 @@ export default function GestionActividades() {
   const {
     actividades = [],
     solicitudes = [],
+    clases = [],
     resumen = {
       plazasDisponibles: 0,
       plazasOcupadas: 0
     },
     crearActividad,
     editarActividad,
-    eliminarActividad
+    eliminarActividad,
+    crearClase
   } = useVoluntariado();
 
   // ESTADOS
@@ -177,6 +180,10 @@ export default function GestionActividades() {
   const [busqueda, setBusqueda] = useState("");
   const [categoria, setCategoria] = useState("Todas");
   const [modalidad, setModalidad] = useState("Todas");
+  const [claseSeleccionada, setClaseSeleccionada] = useState("Todas");
+
+  const [nuevaClaseNombre, setNuevaClaseNombre] = useState("");
+  const [creandoClase, setCreandoClase] = useState(false);
 
   const [formulario, setFormulario] = useState({
     ...formularioInicial
@@ -242,10 +249,17 @@ export default function GestionActividades() {
         modalidad === "Todas" ||
         actividad.modalidad === modalidad;
 
+      const coincideClase =
+        claseSeleccionada === "Todas" ||
+        (actividad.classIds || []).some(
+          (id) => String(id) === String(claseSeleccionada)
+        );
+
       return (
         coincideBusqueda &&
         coincideCategoria &&
-        coincideModalidad
+        coincideModalidad &&
+        coincideClase
       );
     }
   );
@@ -256,6 +270,7 @@ export default function GestionActividades() {
     setBusqueda("");
     setCategoria("Todas");
     setModalidad("Todas");
+    setClaseSeleccionada("Todas");
   };
 
   // ABRIR FORMULARIO DE CREACIÓN
@@ -264,6 +279,7 @@ export default function GestionActividades() {
 
     setActividadEditando(null);
     setFormulario({ ...formularioInicial });
+    setNuevaClaseNombre("");
     setErrorFormulario("");
     setMensaje("");
     setError("");
@@ -286,9 +302,11 @@ export default function GestionActividades() {
       modalidad: actividad.modalidad ?? "",
       descripcion: actividad.descripcion ?? "",
       plazasTotales: String(actividad.plazasTotales ?? ""),
-      imagen: actividad.imagen ?? imagenes[0]
+      imagen: actividad.imagen ?? imagenes[0],
+      classIds: (actividad.classIds || []).map(Number)
     });
 
+    setNuevaClaseNombre("");
     setErrorFormulario("");
     setMensaje("");
     setError("");
@@ -300,7 +318,7 @@ export default function GestionActividades() {
 
   const cerrarFormulario = () => {
 
-    if (guardando) return;
+    if (guardando || creandoClase) return;
 
     formularioRef.current?.close();
   };
@@ -317,6 +335,78 @@ export default function GestionActividades() {
     }));
 
     setErrorFormulario("");
+  };
+
+  // CAMBIAR CLASES ASIGNADAS A LA ACTIVIDAD
+
+  const cambiarClaseActividad = (id) => {
+
+    const idNumerico = Number(id);
+
+    setFormulario((anterior) => {
+
+      const seleccionadas = anterior.classIds || [];
+
+      const yaSeleccionada = seleccionadas.includes(idNumerico);
+
+      return {
+        ...anterior,
+        classIds: yaSeleccionada
+          ? seleccionadas.filter(
+              (classId) => classId !== idNumerico
+            )
+          : [...seleccionadas, idNumerico]
+      };
+    });
+
+    setErrorFormulario("");
+  };
+
+  // CREAR UNA NUEVA CLASE
+
+  const gestionarNuevaClase = async () => {
+
+    if (creandoClase || !nuevaClaseNombre.trim()) return;
+
+    setCreandoClase(true);
+    setErrorFormulario("");
+
+    try {
+
+      const resultado = await crearClase(nuevaClaseNombre);
+
+      if (!resultado?.ok) {
+
+        setErrorFormulario(
+          resultado?.mensaje || "No se pudo crear la clase."
+        );
+
+        return;
+      }
+
+      // Seleccionar automáticamente la nueva clase
+
+      setFormulario((anterior) => ({
+        ...anterior,
+        classIds: [
+          ...(anterior.classIds || []),
+          Number(resultado.clase.id)
+        ]
+      }));
+
+      setNuevaClaseNombre("");
+
+    } catch (error) {
+
+      setErrorFormulario(
+        error.message || "Error al crear la clase."
+      );
+
+    } finally {
+
+      setCreandoClase(false);
+
+    }
   };
 
   // GUARDAR ACTIVIDAD
@@ -338,7 +428,8 @@ export default function GestionActividades() {
       hora: formulario.hora,
       lugar: formulario.lugar.trim(),
       descripcion: formulario.descripcion.trim(),
-      plazasTotales: Number(formulario.plazasTotales)
+      plazasTotales: Number(formulario.plazasTotales),
+      classIds: (formulario.classIds || []).map(Number)
     };
 
     // VALIDAR CAMPOS OBLIGATORIOS
@@ -378,8 +469,6 @@ export default function GestionActividades() {
     setGuardando(true);
 
     try {
-
-      // CREAR O EDITAR MEDIANTE LA API
 
       const resultado = actividadEditando
         ? await editarActividad(actividadEditando.id, datos)
@@ -700,7 +789,7 @@ export default function GestionActividades() {
         <div
           className="
             grid
-            grid-cols-[minmax(0,1fr)_210px_210px]
+            grid-cols-[minmax(0,1fr)_190px_190px_190px]
             items-center gap-3
             max-[1100px]:grid-cols-1
           "
@@ -789,6 +878,31 @@ export default function GestionActividades() {
 
           </select>
 
+          {/* FILTRO POR CLASE */}
+
+          <select
+            className={`
+              ${estiloInput}
+              w-full! min-w-0!
+              cursor-pointer
+            `}
+            aria-label="Filtrar por clase"
+            value={claseSeleccionada}
+            onChange={(e) => setClaseSeleccionada(e.target.value)}
+          >
+
+            <option value="Todas">
+              Todas las clases
+            </option>
+
+            {clases.map((clase) => (
+              <option key={clase.id} value={String(clase.id)}>
+                {clase.name}
+              </option>
+            ))}
+
+          </select>
+
         </div>
 
         {/* RESULTADOS */}
@@ -813,7 +927,8 @@ export default function GestionActividades() {
           {(
             busqueda ||
             categoria !== "Todas" ||
-            modalidad !== "Todas"
+            modalidad !== "Todas" ||
+            claseSeleccionada !== "Todas"
           ) && (
 
             <button
@@ -949,6 +1064,30 @@ export default function GestionActividades() {
                             {actividad.categoria || "Sin categoría"}
                           </small>
 
+                          {(actividad.clases || []).length > 0 && (
+
+                            <div className="flex flex-wrap gap-1 mt-2">
+
+                              {actividad.clases.map((clase) => (
+
+                                <span
+                                  key={clase.id}
+                                  className="
+                                    inline-block px-2 py-0.5
+                                    rounded-md
+                                    bg-[#FFF0E9] text-[#A34D2D]
+                                    text-[10px] font-medium
+                                  "
+                                >
+                                  {clase.name}
+                                </span>
+
+                              ))}
+
+                            </div>
+
+                          )}
+
                         </div>
 
                       </div>
@@ -1045,10 +1184,9 @@ export default function GestionActividades() {
                         <small
                           className={`
                             block mt-1.5 text-[11px]
-                            ${
-                              disponibles === 0
-                                ? "text-[#B91C1C] font-medium"
-                                : "text-[#777777]"
+                            ${disponibles === 0
+                              ? "text-[#B91C1C] font-medium"
+                              : "text-[#777777]"
                             }
                           `}
                         >
@@ -1215,7 +1353,7 @@ export default function GestionActividades() {
               "
               aria-label="Cerrar formulario"
               onClick={cerrarFormulario}
-              disabled={guardando}
+              disabled={guardando || creandoClase}
             >
               <X size={22} />
             </button>
@@ -1324,6 +1462,163 @@ export default function GestionActividades() {
                 </select>
 
               </div>
+
+              {/* CLASES ASIGNADAS */}
+
+              <fieldset
+                className="
+                  col-span-full min-w-0
+                  border border-solid border-[#DEDEDE]
+                  rounded-lg p-4
+                "
+              >
+
+                <legend className={`${estiloLabel} px-2`}>
+                  Clases asignadas
+                </legend>
+
+                <p className="text-xs text-[#777777] mb-3!">
+                  Selecciona una o varias clases para esta actividad.
+                </p>
+
+                {clases.length > 0 ? (
+
+                  <div
+                    className="
+                      grid grid-cols-2 gap-3 mb-5
+                      max-[600px]:grid-cols-1
+                    "
+                  >
+
+                    {clases.map((clase) => {
+
+                      const seleccionada = (
+                        formulario.classIds || []
+                      ).includes(Number(clase.id));
+
+                      return (
+
+                        <label
+                          key={clase.id}
+                          className={`
+                            flex items-center gap-3
+                            p-3 rounded-lg
+                            border border-solid
+                            cursor-pointer transition-colors
+                            ${
+                              seleccionada
+                                ? "border-corporativo bg-[#FFF0E9]"
+                                : "border-[#DEDEDE] hover:border-coral"
+                            }
+                          `}
+                        >
+
+                          <input
+                            type="checkbox"
+                            checked={seleccionada}
+                            onChange={() =>
+                              cambiarClaseActividad(clase.id)
+                            }
+                            className="
+                              w-4 h-4
+                              accent-[#F28C66]
+                              cursor-pointer
+                            "
+                          />
+
+                          <span className="text-[13px] font-medium">
+                            {clase.name}
+                          </span>
+
+                          {seleccionada && (
+                            <Check
+                              size={17}
+                              className="ml-auto text-corporativo"
+                            />
+                          )}
+
+                        </label>
+
+                      );
+                    })}
+
+                  </div>
+
+                ) : (
+
+                  <p className="text-xs text-[#777777] mb-5!">
+                    No hay clases disponibles. Puedes crear una nueva abajo.
+                  </p>
+
+                )}
+
+                {/* CREAR NUEVA CLASE */}
+
+                <div
+                  className="
+                    pt-4
+                    border-0 border-t border-solid
+                    border-[#EEEEEE]
+                  "
+                >
+
+                  <label
+                    htmlFor="nueva-clase"
+                    className={estiloLabel}
+                  >
+                    Añadir una nueva clase
+                  </label>
+
+                  <div
+                    className="
+                      flex items-center gap-2
+                      max-[500px]:flex-col
+                    "
+                  >
+
+                    <input
+                      id="nueva-clase"
+                      type="text"
+                      className={estiloInput}
+                      placeholder="Ej. P11"
+                      value={nuevaClaseNombre}
+                      onChange={(e) =>
+                        setNuevaClaseNombre(e.target.value)
+                      }
+                      maxLength={50}
+                    />
+
+                    <button
+                      type="button"
+                      className={`
+                        ${estiloBotonPrincipal}
+                        shrink-0
+                        max-[500px]:w-full
+                      `}
+                      onClick={gestionarNuevaClase}
+                      disabled={
+                        creandoClase ||
+                        !nuevaClaseNombre.trim()
+                      }
+                    >
+
+                      <Plus size={17} />
+
+                      {creandoClase
+                        ? "Creando..."
+                        : "Añadir clase"}
+
+                    </button>
+
+                  </div>
+
+                  <p className="mt-2! mb-0! text-[11px] text-[#777777]">
+                    La nueva clase se creará y quedará seleccionada automáticamente.
+                  </p>
+
+                </div>
+
+              </fieldset>
 
               {/* FECHA */}
 
@@ -1507,10 +1802,9 @@ export default function GestionActividades() {
                         rounded-lg cursor-pointer
                         border-2 border-solid
                         bg-white
-                        ${
-                          formulario.imagen === imagen
-                            ? "border-corporativo"
-                            : "border-transparent hover:border-coral"
+                        ${formulario.imagen === imagen
+                          ? "border-corporativo"
+                          : "border-transparent hover:border-coral"
                         }
                       `}
                       onClick={() =>
@@ -1597,7 +1891,7 @@ export default function GestionActividades() {
                 type="button"
                 className={estiloBotonCancelar}
                 onClick={cerrarFormulario}
-                disabled={guardando}
+                disabled={guardando || creandoClase}
               >
                 Cancelar
               </button>
@@ -1605,7 +1899,7 @@ export default function GestionActividades() {
               <button
                 type="submit"
                 className={estiloBotonPrincipal}
-                disabled={guardando}
+                disabled={guardando || creandoClase}
               >
 
                 <Check size={18} />
