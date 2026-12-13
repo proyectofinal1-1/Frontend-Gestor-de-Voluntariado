@@ -1,3 +1,4 @@
+
 import { useState } from "react";
 import {
   Search,
@@ -6,20 +7,26 @@ import {
 } from "lucide-react";
 
 import ActivityCard from "../components/ActivityCard";
-import { activities } from "../data/activities";
+import { useVoluntariado } from "../context/VoluntariadoContext";
 
 export default function Activities() {
+
+  const {
+    actividades = [],
+    cargando
+  } = useVoluntariado();
 
   const [busqueda, setBusqueda] = useState("");
   const [categoria, setCategoria] = useState("Todas");
   const [modalidad, setModalidad] = useState("Todas");
+  const [clase, setClase] = useState("Todas");
 
   // CATEGORÍAS DINÁMICAS
 
   const categorias = [
     "Todas",
     ...new Set(
-      activities.map((activity) => activity.categoria)
+      actividades.map((activity) => activity.categoria).filter(Boolean)
     )
   ];
 
@@ -28,16 +35,23 @@ export default function Activities() {
   const modalidades = [
     "Todas",
     ...new Set(
-      activities
+      actividades
         .map((activity) => activity.modalidad)
         .filter(Boolean)
     )
   ];
-
+  const clases = [
+    "Todas",
+    ...new Set(
+      actividades.flatMap((activity) =>
+        (activity.clases || []).map((item) => item.name)
+      )
+    )
+  ];
   // NORMALIZAR BÚSQUEDA
 
   const normalizar = (texto) =>
-    texto
+    (texto || "")
       .normalize("NFD")
       .replace(/[\u0300-\u036f]/g, "")
       .toLowerCase()
@@ -45,7 +59,13 @@ export default function Activities() {
 
   // FILTRAR ACTIVIDADES
 
-  const actividadesFiltradas = activities.filter((activity) => {
+  const actividadesFiltradas = actividades.filter((activity) => {
+
+    const coincideClase =
+      clase === "Todas" ||
+      (activity.clases || []).some(
+        (item) => item.name === clase
+      );
 
     const coincideBusqueda = normalizar(
       activity.nombre
@@ -62,7 +82,8 @@ export default function Activities() {
     return (
       coincideBusqueda &&
       coincideCategoria &&
-      coincideModalidad
+      coincideModalidad &&
+      coincideClase
     );
   });
 
@@ -72,6 +93,7 @@ export default function Activities() {
     setBusqueda("");
     setCategoria("Todas");
     setModalidad("Todas");
+    setClase("Todas");
   };
 
   return (
@@ -107,16 +129,12 @@ export default function Activities() {
 
         {/* FILTROS */}
 
-        <div className="mb-10 grid grid-cols-[2fr_1.3fr_1fr_auto] items-end gap-4 rounded-xl border border-solid border-[#E5E5E5] bg-white p-5 max-lg:grid-cols-2 max-sm:grid-cols-1">
-
+        <div className="mb-10 grid grid-cols-[2fr_1fr_1fr_1fr_auto] items-end gap-4 rounded-xl border border-solid border-[#E5E5E5] bg-white p-5 max-lg:grid-cols-2 max-sm:grid-cols-1">
           {/* BUSCADOR */}
 
           <div className="flex min-w-0 flex-col gap-2">
 
-            <label
-              htmlFor="buscar"
-              className="text-sm font-medium"
-            >
+            <label htmlFor="buscar" className="text-sm font-medium">
               Buscar actividad
             </label>
 
@@ -144,10 +162,7 @@ export default function Activities() {
 
           <div className="flex min-w-0 flex-col gap-2">
 
-            <label
-              htmlFor="categoria"
-              className="text-sm font-medium"
-            >
+            <label htmlFor="categoria" className="text-sm font-medium">
               Tipo de actividad
             </label>
 
@@ -159,11 +174,9 @@ export default function Activities() {
             >
 
               {categorias.map((item) => (
-
                 <option key={item} value={item}>
                   {item}
                 </option>
-
               ))}
 
             </select>
@@ -174,10 +187,7 @@ export default function Activities() {
 
           <div className="flex min-w-0 flex-col gap-2">
 
-            <label
-              htmlFor="modalidad"
-              className="text-sm font-medium"
-            >
+            <label htmlFor="modalidad" className="text-sm font-medium">
               Modalidad
             </label>
 
@@ -189,17 +199,36 @@ export default function Activities() {
             >
 
               {modalidades.map((item) => (
-
                 <option key={item} value={item}>
                   {item}
                 </option>
-
               ))}
 
             </select>
 
           </div>
+          {/* FILTRO DE CLASE */}
 
+          <div className="flex min-w-0 flex-col gap-2">
+
+            <label htmlFor="clase" className="text-sm font-medium">
+              Clase
+            </label>
+
+            <select
+              id="clase"
+              value={clase}
+              onChange={(e) => setClase(e.target.value)}
+              className="h-12 w-full cursor-pointer rounded-lg border border-solid border-[#DEDEDE] bg-white px-3 text-sm! text-[#020100] focus:border-[#FF4700]"
+            >
+              {clases.map((item) => (
+                <option key={item} value={item}>
+                  {item === "Todas" ? "Todas las clases" : item}
+                </option>
+              ))}
+            </select>
+
+          </div>
           {/* LIMPIAR FILTROS */}
 
           <button
@@ -209,7 +238,6 @@ export default function Activities() {
           >
 
             <SlidersHorizontal size={18} />
-
             Limpiar filtros
 
           </button>
@@ -253,18 +281,62 @@ export default function Activities() {
           convocatoria.
         </p>
 
-        {/* TARJETAS DE ACTIVIDADES */}
+        {/* CARGANDO */}
 
-        {actividadesFiltradas.length > 0 ? (
+        {cargando ? (
+
+          <div className="py-16 text-center text-sm text-[#666666]">
+            Cargando actividades...
+          </div>
+
+        ) : actividadesFiltradas.length > 0 ? (
+
+          /* TARJETAS DE ACTIVIDADES */
 
           <div className="grid grid-cols-3 items-stretch gap-6 max-lg:grid-cols-2 max-sm:grid-cols-1">
 
             {actividadesFiltradas.map((activity) => (
 
-              <ActivityCard
-                key={activity.id}
-                activity={activity}
-              />
+              <div key={activity.id} className="flex flex-col">
+
+                <ActivityCard activity={activity} />
+
+                {/* CLASES ASIGNADAS */}
+
+                <div className="mt-3 rounded-lg border border-solid border-[#E5E5E5] bg-[#FAFAFA] p-3">
+
+                  <p className="mb-2! text-xs font-semibold text-[#555555]">
+                    Clases asignadas
+                  </p>
+
+                  {activity.clases?.length > 0 ? (
+
+                    <div className="flex flex-wrap gap-2">
+
+                      {activity.clases.map((clase) => (
+
+                        <span
+                          key={clase.id}
+                          className="rounded-full border border-solid border-[#FFD0BE] bg-[#FFF0EA] px-3 py-1 text-xs font-semibold text-[#A83000]"
+                        >
+                          {clase.name}
+                        </span>
+
+                      ))}
+
+                    </div>
+
+                  ) : (
+
+                    <span className="text-xs text-[#888888]">
+                      Sin clases asignadas
+                    </span>
+
+                  )}
+
+                </div>
+
+              </div>
 
             ))}
 
@@ -277,9 +349,7 @@ export default function Activities() {
           <div className="flex min-h-[300px] flex-col items-center justify-center rounded-xl border border-dashed border-[#DEDEDE] bg-[#F8F8F8] px-5 py-12 text-center">
 
             <div className="mb-5 flex h-20 w-20 items-center justify-center rounded-full bg-[#FFF0EA] text-[#A83000]">
-
               <Search size={36} />
-
             </div>
 
             <h3 className="mb-3! text-xl! font-bold!">
