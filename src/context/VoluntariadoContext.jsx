@@ -190,7 +190,7 @@ export function VoluntariadoProvider({ children }) {
   const [solicitudes, setSolicitudes] = useState([]);
   const [actividadesBase, setActividadesBase] = useState([]);
   const [voluntarios, setVoluntarios] = useState([]);
-
+  
   // NUEVO: clases disponibles
   const [clases, setClases] = useState([]);
 
@@ -406,7 +406,7 @@ export function VoluntariadoProvider({ children }) {
       image: datos.imagen,
 
       // NUEVO: clases seleccionadas
-      class_ids: (datos.clases || []).map(Number)
+      class_ids: (datos.classIds || []).map(Number)
     };
 
     try {
@@ -485,7 +485,7 @@ export function VoluntariadoProvider({ children }) {
       image: datos.imagen,
 
       // NUEVO: actualizar clases asignadas
-      class_ids: (datos.clases || []).map(Number)
+      class_ids: (datos.classIds || []).map(Number)
     };
 
     try {
