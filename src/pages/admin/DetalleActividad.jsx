@@ -3,57 +3,22 @@ import { Link, useParams } from "react-router-dom";
 
 import {
   ArrowLeft,
-  CalendarDays,
   Clock,
-  MapPin,
   Users,
   UserCheck,
   UserX,
   Search,
-  Building2,
   CheckCircle2,
   ClipboardList,
   AlertCircle
 } from "lucide-react";
 
 import { useVoluntariado } from "../../context/VoluntariadoContext";
-import CertificateButton from "../../components/admin/CertificateButton";
-
-// NORMALIZAR TEXTO
-
-const normalizar = (texto) =>
-  String(texto ?? "")
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .trim();
-
-// ESTILOS REUTILIZABLES
-
-const estiloPanel = `
-  bg-white min-w-0
-  border border-solid border-borde
-  rounded-xl p-6
-  max-[600px]:p-4
-`;
-
-const estiloSelect = `
-  box-border min-w-0
-  px-3 py-2.5
-  border border-solid border-[#DEDEDE]
-  rounded-lg bg-white
-  font-poppins text-[12px]!
-  text-negro cursor-pointer
-  focus:border-corporativo
-  focus:outline-none!
-  focus:ring-1 focus:ring-corporativo
-`;
-
-const coloresAsistencia = {
-  Pendiente: "bg-[#FFF3DB] text-[#92400E]",
-  "Asistió": "bg-[#E7F5EB] text-[#166534]",
-  "No asistió": "bg-[#FEECEC] text-[#991B1B]"
-};
+import { estiloPanel, estiloSelect } from "../../utils/adminFormStyles";
+import { normalizar } from "../../utils/text";
+import InfoActividad from "../../components/admin/actividades/InfoActividad";
+import TarjetasAsistencia from "../../components/admin/actividades/TarjetasAsistencia";
+import TablaParticipantes from "../../components/admin/actividades/TablaParticipantes";
 
 export default function DetalleActividad() {
 
@@ -75,6 +40,7 @@ export default function DetalleActividad() {
   const [esError, setEsError] = useState(false);
   const [actualizandoId, setActualizandoId] = useState(null);
   const [borradores, setBorradores] = useState({});
+
   // BUSCAR ACTIVIDAD
 
   const actividad = actividades.find(
@@ -221,8 +187,7 @@ export default function DetalleActividad() {
     }
   );
 
-  // REGISTRAR ASISTENCIA EN SUPABASE
-
+  // REGISTRAR ASISTENCIA EN EL SERVIDOR
 
   const registrarAsistencia = async (
     solicitudId,
@@ -303,7 +268,6 @@ export default function DetalleActividad() {
     }
   };
 
-
   // LIMPIAR FILTROS
 
   const limpiarFiltros = () => {
@@ -354,251 +318,15 @@ export default function DetalleActividad() {
 
       {/* INFORMACIÓN DE LA ACTIVIDAD */}
 
-      <article className={estiloPanel}>
-
-        <div
-          className="
-            flex items-start gap-6
-            max-[700px]:flex-col
-          "
-        >
-
-          <img
-            src={actividad.imagen}
-            alt={actividad.nombre}
-            className="
-              w-[220px] h-[165px]
-              object-cover rounded-xl
-              shrink-0
-              max-[700px]:w-full
-              max-[700px]:h-[200px]
-            "
-          />
-
-          <div className="flex-1 min-w-0">
-
-            <div className="flex flex-wrap gap-2 mb-3">
-
-              <span
-                className="
-                  px-3 py-1 rounded-full
-                  bg-[#FFF0E9]
-                  text-naranja-oscuro
-                  text-xs font-medium
-                "
-              >
-                {actividad.categoria}
-              </span>
-
-              <span
-                className="
-                  px-3 py-1 rounded-full
-                  bg-[#F0F0F0]
-                  text-[#555555]
-                  text-xs font-medium
-                "
-              >
-                {actividad.modalidad}
-              </span>
-
-            </div>
-
-            <h2
-              className="
-                text-[24px]! font-bold!
-                mb-4! text-negro
-              "
-            >
-              {actividad.nombre}
-            </h2>
-
-            <div className="flex flex-wrap gap-5">
-
-              <div className="flex items-center gap-2">
-
-                <CalendarDays
-                  size={19}
-                  className="text-corporativo"
-                />
-
-                <span className="text-[13px]">
-                  {actividad.fecha}
-                </span>
-
-              </div>
-
-              <div className="flex items-center gap-2">
-
-                <Clock
-                  size={19}
-                  className="text-corporativo"
-                />
-
-                <span className="text-[13px]">
-                  {actividad.hora}
-                </span>
-
-              </div>
-
-              <div className="flex items-center gap-2">
-
-                <MapPin
-                  size={19}
-                  className="text-corporativo"
-                />
-
-                <span className="text-[13px]">
-                  {actividad.lugar}
-                </span>
-
-              </div>
-
-            </div>
-
-            <p
-              className="
-                mt-4! mb-0!
-                text-[13px] text-[#666666]
-                leading-relaxed
-              "
-            >
-              {actividad.descripcion}
-            </p>
-
-          </div>
-
-        </div>
-
-        {/* OCUPACIÓN */}
-
-        <div
-          className="
-            mt-6 pt-5
-            border-0 border-t border-solid
-            border-[#EEEEEE]
-          "
-        >
-
-          <div
-            className="
-              flex items-center justify-between
-              gap-3 mb-3
-            "
-          >
-
-            <strong className="text-sm font-semibold">
-
-              {actividad.plazasOcupadas}/
-              {actividad.plazasTotales} plazas ocupadas
-
-            </strong>
-
-            <span className="text-xs text-[#777777]">
-              {Math.round(porcentaje)}%
-            </span>
-
-          </div>
-
-          <div
-            className="
-              w-full h-2.5 rounded-full
-              bg-[#EEEEEE] overflow-hidden
-            "
-            role="progressbar"
-            aria-label="Ocupación de plazas"
-            aria-valuenow={Math.round(porcentaje)}
-            aria-valuemin={0}
-            aria-valuemax={100}
-          >
-
-            <div
-              className="
-                h-full rounded-full bg-corporativo
-                w-[var(--ocupacion)]
-                transition-[width] duration-300
-              "
-              style={{
-                "--ocupacion": `${porcentaje}%`
-              }}
-            />
-
-          </div>
-
-          <p
-            className="
-              mt-2! mb-0!
-              text-xs text-[#777777]
-            "
-          >
-
-            {plazasDisponibles === 0
-              ? "Sin plazas disponibles"
-              : `${plazasDisponibles} plazas disponibles`}
-
-          </p>
-
-        </div>
-
-      </article>
+      <InfoActividad
+        actividad={actividad}
+        plazasDisponibles={plazasDisponibles}
+        porcentaje={porcentaje}
+      />
 
       {/* ESTADÍSTICAS */}
 
-      <div
-        className="
-          grid grid-cols-4 gap-[18px]
-          max-[1100px]:grid-cols-2
-          max-[600px]:gap-3
-          max-[360px]:grid-cols-1
-        "
-      >
-
-        {estadisticas.map((item) => {
-
-          const Icono = item.icono;
-
-          return (
-
-            <article
-              key={item.titulo}
-              className="
-                flex flex-col items-start gap-2.5
-                bg-white rounded-xl
-                border border-solid border-borde
-                p-5 max-[600px]:p-4
-              "
-            >
-
-              <div
-                className={`
-                  flex items-center justify-center
-                  w-[43px] h-[43px]
-                  rounded-[10px]
-                  ${item.color}
-                `}
-              >
-                <Icono size={23} />
-              </div>
-
-              <strong
-                className="
-                  text-[30px] font-bold
-                  leading-[1.2] text-negro
-                  max-[600px]:text-[25px]
-                "
-              >
-                {item.cantidad}
-              </strong>
-
-              <span className="text-xs text-[#666666]">
-                {item.titulo}
-              </span>
-
-            </article>
-
-          );
-        })}
-
-      </div>
+      <TarjetasAsistencia estadisticas={estadisticas} />
 
       {/* MENSAJE DE CONFIRMACIÓN O ERROR */}
 
@@ -764,350 +492,88 @@ export default function DetalleActividad() {
 
         {/* TABLA */}
 
-        <div className="w-full overflow-x-auto">
+        <TablaParticipantes
+          participantes={participantesFiltrados}
+          actividad={actividad}
+          borradores={borradores}
+          setBorradores={setBorradores}
+          actualizandoId={actualizandoId}
+          registrarAsistencia={registrarAsistencia}
+        />
 
-          <table
+        {/* ESTADO VACÍO */}
+
+        {participantesFiltrados.length === 0 && (
+
+          <div
             className="
-              w-full min-w-[950px]
-              border-collapse text-left
-            "
-          >
-
-            <thead>
-
-              <tr
-                className="
-                  bg-[#F6F6F6]
-                  text-xs text-[#555555]
-                  [&>th]:px-3
-                  [&>th]:py-[15px]
-                  [&>th]:font-semibold
-                  [&>th]:whitespace-nowrap
-                "
-              >
-
-                <th>Voluntario</th>
-                <th>Empresa</th>
-                <th>Teléfono</th>
-                <th>Asistencia</th>
-                <th>Registrar asistencia</th>
-                <th>Certificado</th>
-
-              </tr>
-
-            </thead>
-
-            <tbody>
-
-              {participantesFiltrados.map((participante) => {
-
-                const asistencia =
-                  participante.asistencia || "Pendiente";
-
-                const iniciales = participante.nombre
-                  .trim()
-                  .split(/\s+/)
-                  .slice(0, 2)
-                  .map((palabra) => palabra[0])
-                  .join("")
-                  .toUpperCase();
-
-                return (
-
-                  <tr
-                    key={participante.id}
-                    className="
-                      text-[13px] text-[#444444]
-                      hover:bg-[#FFFAF7]
-                      [&>td]:px-3
-                      [&>td]:py-[17px]
-                      [&>td]:align-middle
-                      [&>td]:border-0
-                      [&>td]:border-b
-                      [&>td]:border-solid
-                      [&>td]:border-[#EEEEEE]
-                      last:[&>td]:border-b-0
-                    "
-                  >
-
-                    {/* VOLUNTARIO */}
-
-                    <td>
-
-                      <div className="flex items-center gap-3">
-
-                        <div
-                          className="
-                            flex items-center justify-center
-                            w-[39px] h-[39px]
-                            shrink-0 rounded-full
-                            bg-[#FFF0E9]
-                            text-naranja-oscuro
-                            text-[13px] font-bold
-                          "
-                        >
-                          {iniciales}
-                        </div>
-
-                        <div>
-
-                          <strong
-                            className="
-                              block font-semibold
-                              text-negro text-[13px]
-                            "
-                          >
-                            {participante.nombre}
-                          </strong>
-
-                          <small
-                            className="
-                              block mt-1
-                              text-[11px] text-[#777777]
-                            "
-                          >
-                            {participante.email}
-                          </small>
-
-                        </div>
-
-                      </div>
-
-                    </td>
-
-                    {/* EMPRESA */}
-
-                    <td>
-
-                      <div className="flex items-center gap-2">
-
-                        <Building2
-                          size={16}
-                          className="text-[#777777] shrink-0"
-                        />
-
-                        {participante.empresa}
-
-                      </div>
-
-                    </td>
-
-                    {/* TELÉFONO */}
-
-                    <td className="whitespace-nowrap">
-                      {participante.telefono}
-                    </td>
-
-                    {/* ESTADO DE ASISTENCIA */}
-
-                    <td>
-
-                      <span
-                        className={`
-                          inline-block px-3 py-1
-                          rounded-full text-[11px]
-                          font-medium whitespace-nowrap
-                          ${coloresAsistencia[asistencia]}
-                        `}
-                      >
-                        {asistencia}
-                      </span>
-
-                    </td>
-
-
-                    {/* REGISTRAR ASISTENCIA Y HORAS */}
-
-                    <td>
-                      {(() => {
-                        const borrador = borradores[participante.id] || {
-                          asistencia: participante.asistencia || "Pendiente",
-                          horas: participante.horas ?? 0
-                        };
-
-                        const guardando = actualizandoId === participante.id;
-
-                        return (
-                          <div className="flex flex-col gap-2 min-w-[170px]">
-
-                            <select
-                              aria-label={`Asistencia de ${participante.nombre}`}
-                              className={estiloSelect}
-                              value={borrador.asistencia}
-                              disabled={actualizandoId !== null}
-                              onChange={(e) => {
-                                const nuevaAsistencia = e.target.value;
-
-                                setBorradores((anteriores) => ({
-                                  ...anteriores,
-                                  [participante.id]: {
-                                    ...borrador,
-                                    asistencia: nuevaAsistencia,
-                                    horas:
-                                      nuevaAsistencia === "Asistió"
-                                        ? borrador.horas
-                                        : 0
-                                  }
-                                }));
-                              }}
-                            >
-                              <option value="Pendiente">Pendiente</option>
-                              <option value="Asistió">Asistió</option>
-                              <option value="No asistió">No asistió</option>
-                            </select>
-
-                            {borrador.asistencia === "Asistió" && (
-                              <input
-                                type="number"
-                                min="0"
-                                max="24"
-                                step="0.5"
-                                required
-                                aria-label={`Horas realizadas por ${participante.nombre}`}
-                                placeholder="Horas realizadas"
-                                value={borrador.horas}
-                                disabled={actualizandoId !== null}
-                                onChange={(e) => {
-                                  setBorradores((anteriores) => ({
-                                    ...anteriores,
-                                    [participante.id]: {
-                                      ...borrador,
-                                      horas: e.target.value
-                                    }
-                                  }));
-                                }}
-                                className={`
-              ${estiloSelect}
-              w-full
-            `}
-                              />
-                            )}
-
-                            <button
-                              type="button"
-                              disabled={actualizandoId !== null}
-                              onClick={() =>
-                                registrarAsistencia(
-                                  participante.id,
-                                  borrador.asistencia,
-                                  borrador.horas
-                                )
-                              }
-                              className="
-            px-3 py-2 rounded-lg
-            border-0 bg-corporativo
-            text-negro text-xs font-semibold
-            cursor-pointer
-            hover:bg-coral
-            disabled:opacity-50
-            disabled:cursor-not-allowed
-          "
-                            >
-                              {guardando ? "Guardando..." : "Guardar cambios"}
-                            </button>
-
-                          </div>
-                        );
-                      })()}
-                    </td>
-
-                    {/* CERTIFICADO DE VOLUNTARIADO */}
-
-                    <td>
-                      <CertificateButton
-                        participante={participante}
-                        actividad={actividad}
-                        disabled={
-                          actualizandoId !== null ||
-                          Boolean(borradores[participante.id])
-                        }
-                      />
-                    </td>
-
-                  </tr>
-
-            );
-              })}
-
-          </tbody>
-
-        </table>
-
-      </div>
-
-      {/* ESTADO VACÍO */}
-
-      {participantesFiltrados.length === 0 && (
-
-        <div
-          className="
               flex flex-col items-center
               gap-3 px-5 py-[45px]
               text-center
             "
-        >
+          >
 
-          <ClipboardList
-            size={45}
-            className="text-corporativo"
-          />
+            <ClipboardList
+              size={45}
+              className="text-corporativo"
+            />
 
-          <h3 className="m-0! text-[17px]! font-semibold!">
+            <h3 className="m-0! text-[17px]! font-semibold!">
 
-            {participantes.length === 0
-              ? "Todavía no hay participantes registrados"
-              : "No se encontraron participantes"}
+              {participantes.length === 0
+                ? "Todavía no hay participantes registrados"
+                : "No se encontraron participantes"}
 
-          </h3>
+            </h3>
 
-          <p className="m-0! text-[13px] text-[#777777]">
+            <p className="m-0! text-[13px] text-[#777777]">
 
-            {participantes.length === 0
-              ? "Los voluntarios aparecerán aquí cuando se acepten sus solicitudes."
-              : "Prueba con otros términos de búsqueda o filtros."}
+              {participantes.length === 0
+                ? "Los voluntarios aparecerán aquí cuando se acepten sus solicitudes."
+                : "Prueba con otros términos de búsqueda o filtros."}
 
-          </p>
+            </p>
 
-          {participantes.length === 0 ? (
+            {participantes.length === 0 ? (
 
-            <Link
-              to="/admin/solicitudes"
-              className="
+              <Link
+                to="/admin/solicitudes"
+                className="
                   inline-flex items-center justify-center
                   mt-2 px-5 py-3 rounded-lg
                   bg-corporativo text-negro!
                   text-[13px] font-semibold
                   hover:bg-coral
                 "
-            >
-              Ir a solicitudes
-            </Link>
+              >
+                Ir a solicitudes
+              </Link>
 
-          ) : (
+            ) : (
 
-            <button
-              type="button"
-              onClick={limpiarFiltros}
-              className="
+              <button
+                type="button"
+                onClick={limpiarFiltros}
+                className="
                   mt-2 px-5 py-3
                   border-0 rounded-lg
                   bg-corporativo text-negro
                   text-[13px]! font-semibold
                   cursor-pointer hover:bg-coral
                 "
-            >
-              Limpiar filtros
-            </button>
+              >
+                Limpiar filtros
+              </button>
 
-          )}
+            )}
 
-        </div>
+          </div>
 
-      )}
+        )}
 
-    </div>
+      </div>
 
-    </section >
+    </section>
 
   );
 }

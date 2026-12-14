@@ -7,7 +7,7 @@ import {
     ExternalLink
 } from "lucide-react";
 
-import Carousel from "../components/Carousel";
+import Carousel from "../../components/common/Carousel";
 
 const values = [
     {

@@ -6,8 +6,9 @@ import {
   CalendarDays
 } from "lucide-react";
 
-import ActivityCard from "../components/ActivityCard";
-import { useVoluntariado } from "../context/VoluntariadoContext";
+import ActivityCard from "../../components/activities/ActivityCard";
+import { useVoluntariado } from "../../context/VoluntariadoContext";
+import { normalizar } from "../../utils/text";
 
 export default function Activities() {
 
@@ -48,15 +49,6 @@ export default function Activities() {
       )
     )
   ];
-  // NORMALIZAR BÚSQUEDA
-
-  const normalizar = (texto) =>
-    (texto || "")
-      .normalize("NFD")
-      .replace(/[\u0300-\u036f]/g, "")
-      .toLowerCase()
-      .trim();
-
   // FILTRAR ACTIVIDADES
 
   const actividadesFiltradas = actividades.filter((activity) => {

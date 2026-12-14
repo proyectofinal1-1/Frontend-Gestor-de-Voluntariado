@@ -10,18 +10,11 @@ import {
   Check,
   Send
 } from "lucide-react";
-import { activities as actividadesLocales } from "../data/activities";
 
-const API_URL = import.meta.env.VITE_API_URL;
-
-const empresas = [
-  "Accenture",
-  "Microsoft",
-  "Telefónica",
-  "NTT DATA",
-  "Capgemini",
-  "Fundación Telefónica"
-];
+import { activities as actividadesLocales } from "../../data/activities";
+import { empresas } from "../../data/empresas";
+import { API_URL } from "../../services/api";
+import { obtenerActividades, registrarVoluntario } from "../../services/voluntariadoService";
 
 export default function Formulario() {
   const location = useLocation();
@@ -52,15 +45,11 @@ export default function Formulario() {
         );
       }
 
-      const respuesta = await fetch(`${API_URL}/activities`);
+      const respuesta = await obtenerActividades({
+        mensajeError: "No se pudieron cargar las actividades."
+      });
 
-      if (!respuesta.ok) {
-        throw new Error(
-          "No se pudieron cargar las actividades."
-        );
-      }
-
-      const datos = await respuesta.json();
+      const datos = respuesta;
 
       const actividadesPreparadas = datos.map((actividad) => {
         // Buscamos la imagen local correspondiente al ID
@@ -187,25 +176,7 @@ export default function Formulario() {
       setEnviando(true);
       setMensaje("Enviando solicitud...");
 
-      const respuesta = await fetch(
-        `${API_URL}/volunteers`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json"
-          },
-          body: JSON.stringify(payload)
-        }
-      );
-
-      const resultado = await respuesta.json().catch(() => ({}));
-
-      if (!respuesta.ok) {
-        throw new Error(
-          resultado.detail ||
-          "No se pudo registrar la solicitud."
-        );
-      }
+      await registrarVoluntario(payload);
 
       setMensaje("¡Solicitud enviada correctamente!");
 
