@@ -1,4 +1,5 @@
-const API_URL = import.meta.env.VITE_API_URL;
+import { API_URL } from "./api";
+
 const REQUEST_TIMEOUT_MS = 15000;
 
 export async function sendMessage(question) {
@@ -35,4 +36,3 @@ export async function sendMessage(question) {
     clearTimeout(timeoutId);
   }
 }
-

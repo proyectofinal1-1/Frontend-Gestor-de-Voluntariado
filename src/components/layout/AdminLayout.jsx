@@ -17,7 +17,7 @@ import {
   X
 } from "lucide-react";
 
-import { useVoluntariado } from "../context/VoluntariadoContext";
+import { useVoluntariado } from "../../context/VoluntariadoContext";
 
 const menuItems = [
   {

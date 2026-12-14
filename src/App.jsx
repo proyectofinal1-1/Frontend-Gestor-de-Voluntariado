@@ -1,11 +1,11 @@
 import { Routes, Route } from 'react-router-dom';
-import PublicLayout from './layouts/PublicLayout';
-import AdminLayout from './layouts/AdminLayout';
+import PublicLayout from './components/layout/PublicLayout';
+import AdminLayout from './components/layout/AdminLayout';
 
-import Home from "./pages/Home";
-import Activities from "./pages/Activities";
-import AboutUs from "./pages/AboutUs";
-import Formulario from "./pages/Formulario";
+import Home from "./pages/public/Home";
+import Activities from "./pages/public/Activities";
+import AboutUs from "./pages/public/AboutUs";
+import Formulario from "./pages/public/Formulario";
 
 import Dashboard from "./pages/admin/Dashboard";
 import Solicitudes from "./pages/admin/Solicitudes";
@@ -15,8 +15,8 @@ import DetalleActividad from "./pages/admin/DetalleActividad";
 import Estadisticas from './pages/admin/Estadisticas';
 import LoginAdmin from './pages/admin/LoginAdmin';
 
-import ScrollToTop from './components/ScrollToTop';
-import Seleccionados from "./pages/Selection";
+import ScrollToTop from './components/layout/ScrollToTop';
+import Seleccionados from "./pages/public/Selection";
 
 export default function App() {
 

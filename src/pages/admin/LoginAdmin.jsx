@@ -1,11 +1,8 @@
 
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
-const API_URL = (
-  import.meta.env.VITE_API_URL ||
-  "https://api-gestor-de-voluntariado.onrender.com"
-).replace(/\/$/, "");
+import { iniciarSesionAdmin } from '../../services/estadisticasService';
 
 export default function LoginAdmin({ onLoginExitoso }) {
 
@@ -24,22 +21,10 @@ export default function LoginAdmin({ onLoginExitoso }) {
 
     try {
 
-      const response = await fetch(`${API_URL}/estadisticas/login`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          email,
-          password
-        })
+      const data = await iniciarSesionAdmin({
+        email,
+        password
       });
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.detail || 'Error al iniciar sesión.');
-      }
 
       // Guardar el correo de la sesión actual
       sessionStorage.setItem('adminEmail', data.email);
