@@ -61,7 +61,7 @@ export default function Navbar() {
 
           {/* ICONO INICIO DE SESIÓN */}
           <Link
-            to="/admin"
+            to="/admin/login"
             aria-label="Iniciar sesión"
             title="Iniciar sesión"
             className="flex items-center justify-center !text-[#020100] transition-colors duration-200 hover:!text-[#FF4700]"
