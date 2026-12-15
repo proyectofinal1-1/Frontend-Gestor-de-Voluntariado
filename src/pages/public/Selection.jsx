@@ -7,14 +7,48 @@ export default function Seleccionados() {
     const [nombre, setNombre] = useState("");
     const [mensaje, setMensaje] = useState("");
 
-    const consultarSolicitud = (e) => {
+    const consultarSolicitud = async (e) => {
         e.preventDefault();
 
-        setMensaje(
-            "La consulta de solicitudes todavía no está conectada al servidor."
-        );
-    };
+        setMensaje("Consultando solicitud...");
 
+        try {
+            const response = await fetch(
+                `${API_URL}/enrollments/consultar`,
+                {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({
+                        email,
+                        nombre
+                    })
+                }
+            );
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(data.detail || "No se pudo consultar la solicitud.");
+            }
+
+            setMensaje(
+                data.map((solicitud) => {
+                    const estado = {
+                        pending: "Pendiente",
+                        accepted: "Aceptada",
+                        denied: "Rechazada"
+                    };
+
+                    return `${solicitud.actividad}: ${estado[solicitud.estado] || solicitud.estado}`;
+                }).join("\n")
+            );
+
+        } catch (error) {
+            setMensaje(error.message);
+        }
+    };
     return (
         <section className="max-w-[1200px] mx-auto px-6 py-16 md:py-24 font-['Poppins',sans-serif] text-[#020100]">
 
@@ -92,7 +126,7 @@ export default function Seleccionados() {
                     </div>
                     {/* MENSAJE */}
                     {mensaje && (
-                        <p className="text-sm text-[#a83000] bg-[#fff0e9] rounded-lg p-3">
+                        <p className="text-sm text-[#a83000] bg-[#fff0e9] rounded-lg p-3 whitespace-pre-line">
                             {mensaje}
                         </p>
                     )}
