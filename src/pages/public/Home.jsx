@@ -8,9 +8,9 @@ import {
   ArrowRight,
 } from "lucide-react";
 
-import Carousel from "../components/Carousel";
-import ActivityCard from "../components/ActivityCard";
-import { activities } from "../data/activities";
+import Carousel from "../../components/common/Carousel";
+import ActivityCard from "../../components/activities/ActivityCard";
+import { activities } from "../../data/activities";
 
 export default function Home() {
   return (
