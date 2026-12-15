@@ -55,7 +55,7 @@ export async function registrarVoluntario(payload) {
 // SOLICITUDES
 // ==========================================
 
-export const obtenerSolicitudes = () => solicitar("enrollments/admin/requests");
+export const obtenerSolicitudes = () => solicitar("/enrollments/admin/requests");
 
 export const actualizarEstadoSolicitud = (id, status) =>
   solicitar(`/enrollments/${id}/status`, {
