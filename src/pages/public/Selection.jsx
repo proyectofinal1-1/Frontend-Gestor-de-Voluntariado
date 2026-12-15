@@ -1,7 +1,7 @@
 
 import { useState } from "react";
 import { Search, ClipboardCheck } from "lucide-react";
-
+import { API_URL } from "../../config";
 export default function Seleccionados() {
     const [email, setEmail] = useState("");
     const [nombre, setNombre] = useState("");
