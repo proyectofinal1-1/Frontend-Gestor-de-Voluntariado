@@ -209,7 +209,7 @@ export default function TablaParticipantes({
                           <input
                             type="number"
                             min="0"
-                            max="24"
+                            max="100"
                             step="0.5"
                             required
                             aria-label={`Horas realizadas por ${participante.nombre}`}
