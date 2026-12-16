@@ -166,6 +166,7 @@ export default function Formulario() {
       name: datos.get("nombre"),
       email: datos.get("email"),
       phone: datos.get("telefono") || null,
+      description: datos.get("habilidades"),
       empresa: empresaFinal,
       disponibilidad: datos.get("disponibilidad"),
       privacidad: datos.get("privacidad") === "on",
