@@ -352,7 +352,7 @@ export default function Formulario() {
                 id="habilidades"
                 name="habilidades"
                 required
-                rows={4}
+                rows={null}
                 placeholder="Ej. Utilizo Python, JavaScript, etc. También tengo conocimientos de diseño gráfico, comunicación..."
                 onChange={(e) => {
                   const palabras = e.target.value.trim().split(/\s+/).filter(Boolean);
